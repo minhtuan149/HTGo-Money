@@ -19,7 +19,7 @@ export default function SettingsPage() {
     avatar: user.avatar,
   });
 
-  const [notifications, setNotifications] = useState({
+  const [notifications] = useState({
     budgetAlert: true,
     dailyReminder: true,
     weeklyReport: false,

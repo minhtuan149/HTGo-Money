@@ -19,6 +19,7 @@ import SpendingLineChart from "@/components/charts/SpendingLineChart";
 import CategoryDonutChart from "@/components/charts/CategoryDonutChart";
 
 import Modal from "@/components/shared/Modal";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
 import { formatCurrency } from "@/lib/utils";
 import { createTransaction } from "@/app/actions";
@@ -63,9 +64,14 @@ export default function DashboardPage({ initialData }: DashboardPageProps) {
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [currentTipIndex, setCurrentTipIndex] = useState(0);
   const [selectedTrendPeriod, setSelectedTrendPeriod] = useState(trendPeriodOptions[0]);
+  const [quickAddDate, setQuickAddDate] = useState(new Date().toISOString().split("T")[0]);
 
   useEffect(() => {
-    const handleOpen = () => setIsAddOpen(true);
+    const handleOpen = (event: Event) => {
+      if (event instanceof CustomEvent && event.detail?.tab === "dashboard") {
+        setIsAddOpen(true);
+      }
+    };
     window.addEventListener("open-mobile-add", handleOpen);
     return () => window.removeEventListener("open-mobile-add", handleOpen);
   }, []);
@@ -115,6 +121,7 @@ export default function DashboardPage({ initialData }: DashboardPageProps) {
     if (!name || !amount) return;
 
     setIsAddOpen(false);
+    setQuickAddDate(new Date().toISOString().split("T")[0]);
 
     try {
       const created = await createTransaction({
@@ -318,7 +325,7 @@ export default function DashboardPage({ initialData }: DashboardPageProps) {
             </div>
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-secondary-text">Ngày thực hiện</label>
-              <Input type="date" name="date" defaultValue={new Date().toISOString().split('T')[0]} required />
+              <DatePicker name="date" value={quickAddDate} onChange={setQuickAddDate} required />
             </div>
           </div>
           <div className="space-y-1.5">

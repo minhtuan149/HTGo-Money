@@ -47,6 +47,8 @@ export function TabProvider({
         setActiveTab("budget");
       } else if (path === "/ho-so-no") {
         setActiveTab("debts");
+      } else if (path === "/hop-dong-no") {
+        setActiveTab("debt-contracts");
       } else if (path === "/bao-cao") {
         setActiveTab("reports");
       } else if (path === "/cai-dat") {
@@ -69,6 +71,7 @@ export function TabProvider({
     if (tab === "transactions") path = "/giao-dich";
     else if (tab === "budget") path = "/ngan-sach";
     else if (tab === "debts") path = "/ho-so-no";
+    else if (tab === "debt-contracts") path = "/hop-dong-no";
     else if (tab === "reports") path = "/bao-cao";
     else if (tab === "settings") path = "/cai-dat";
 

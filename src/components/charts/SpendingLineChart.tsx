@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import {
   AreaChart,
   Area,
@@ -10,18 +10,44 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from "recharts";
+import type { TooltipContentProps } from "recharts";
 import { formatCurrency } from "@/lib/utils";
 
 interface SpendingLineChartProps {
   data: { month: string; expense: number; income: number }[];
 }
 
-export default function SpendingLineChart({ data }: SpendingLineChartProps) {
-  const [mounted, setMounted] = useState(false);
+const subscribe = () => () => {};
+const getClientSnapshot = () => true;
+const getServerSnapshot = () => false;
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+function useIsClient() {
+  return useSyncExternalStore(subscribe, getClientSnapshot, getServerSnapshot);
+}
+
+function CustomTooltip({ active, payload }: Partial<TooltipContentProps<number, string>>) {
+  if (active && payload && payload.length) {
+    const chartPayload = payload[0].payload as { month?: string; income?: number; expense?: number } | undefined;
+
+    return (
+      <div className="bg-white p-3 border border-border-custom rounded-xl shadow-md">
+        <p className="text-xs font-semibold text-secondary-text mb-1">{chartPayload?.month}</p>
+        <div className="space-y-1">
+          <p className="text-xs font-bold text-success-custom">
+            Thu: {formatCurrency(chartPayload?.income ?? 0)}
+          </p>
+          <p className="text-xs font-bold text-danger-custom">
+            Chi: {formatCurrency(chartPayload?.expense ?? 0)}
+          </p>
+        </div>
+      </div>
+    );
+  }
+  return null;
+}
+
+export default function SpendingLineChart({ data }: SpendingLineChartProps) {
+  const mounted = useIsClient();
 
   if (!mounted) {
     return (
@@ -31,31 +57,11 @@ export default function SpendingLineChart({ data }: SpendingLineChartProps) {
     );
   }
 
-  // Format currency for Y axis (e.g., 10M, 20M, 30M)
   const formatYAxis = (value: number) => {
     if (value === 0) return "0";
     if (value >= 1000000) return `${(value / 1000000).toFixed(0)}Mđ`;
     if (value >= 1000) return `${(value / 1000).toFixed(0)}Kđ`;
     return `${value}đ`;
-  };
-
-  const CustomTooltip = ({ active, payload }: any) => {
-    if (active && payload && payload.length) {
-      return (
-        <div className="bg-white p-3 border border-border-custom rounded-xl shadow-md">
-          <p className="text-xs font-semibold text-secondary-text mb-1">{payload[0].payload.month}</p>
-          <div className="space-y-1">
-            <p className="text-xs font-bold text-success-custom">
-              Thu: {formatCurrency(payload[0].payload.income)}
-            </p>
-            <p className="text-xs font-bold text-danger-custom">
-              Chi: {formatCurrency(payload[0].payload.expense)}
-            </p>
-          </div>
-        </div>
-      );
-    }
-    return null;
   };
 
   return (

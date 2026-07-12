@@ -21,6 +21,8 @@ export interface Debt {
   name: string;
   entity: string;
   type: 'receivable' | 'payable'; // receivable: nợ phải thu, payable: nợ phải trả
+  debtGroup?: 'partner' | 'contract';
+  contractType?: 'unsecured' | 'credit';
   totalAmount: number;
   paidAmount: number;
   dueDate: string;

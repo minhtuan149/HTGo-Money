@@ -1,6 +1,7 @@
 "use client";
 
 import { Bell, Search, ChevronDown } from "lucide-react";
+import Image from "next/image";
 import { useState, useEffect } from "react";
 import { getUser } from "@/app/actions";
 import { User } from "@/types";
@@ -51,9 +52,11 @@ export default function DesktopHeader() {
 
         {/* User profile */}
         <div className="flex items-center gap-3 pl-4 border-l border-border-custom cursor-pointer group">
-          <img
+          <Image
             src={displayUser.avatar}
             alt={displayUser.name}
+            width={40}
+            height={40}
             className="w-10 h-10 rounded-xl object-cover border border-border-custom group-hover:border-primary transition-colors"
           />
           <div className="text-left">

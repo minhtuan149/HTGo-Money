@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { NAV_ITEMS } from "@/lib/constants";
 import { Lightbulb, X, ChevronDown } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useTab } from "@/components/providers/TabProvider";
 
@@ -18,38 +19,51 @@ function getTabFromHref(href: string): string {
   if (href === "/giao-dich") return "transactions";
   if (href === "/ngan-sach") return "budget";
   if (href === "/ho-so-no") return "debts";
+  if (href === "/hop-dong-no") return "debt-contracts";
   if (href === "/bao-cao") return "reports";
   if (href === "/cai-dat") return "settings";
   return "";
 }
 
+interface SidebarNavItem {
+  label: string;
+  href?: string;
+  icon: LucideIcon;
+  children?: SidebarNavChild[];
+}
+
+interface SidebarNavChild {
+  label: string;
+  href: string;
+  icon: LucideIcon;
+}
+
 function SidebarItem({ 
   item, 
-  onClose 
+  onClose,
+  isOpen,
+  onToggle,
+  onNavigate,
 }: { 
-  item: any; 
-  onClose?: () => void; 
+  item: SidebarNavItem; 
+  onClose?: () => void;
+  isOpen: boolean;
+  onToggle: () => void;
+  onNavigate: () => void;
 }) {
   const { activeTab, setActiveTab } = useTab();
   
   const Icon = item.icon;
   const hasChildren = !!item.children;
   const itemTab = getTabFromHref(item.href || "");
-  const hasActiveChild = hasChildren && item.children.some((child: any) => activeTab === getTabFromHref(child.href));
+  const hasActiveChild = hasChildren && item.children?.some((child) => activeTab === getTabFromHref(child.href));
   const isActive = activeTab === itemTab || hasActiveChild;
-  
-  const [isOpen, setIsOpen] = useState(hasActiveChild);
-
-  useEffect(() => {
-    if (hasActiveChild) {
-      setIsOpen(true);
-    }
-  }, [hasActiveChild]);
 
   const handleLinkClick = (e: React.MouseEvent, href: string) => {
     e.preventDefault();
     const tab = getTabFromHref(href);
     setActiveTab(tab);
+    onNavigate();
     if (onClose) onClose();
   };
 
@@ -57,7 +71,7 @@ function SidebarItem({
     return (
       <div className="w-full">
         <button
-          onClick={() => setIsOpen(!isOpen)}
+          onClick={onToggle}
           className={cn(
             "w-full flex items-center justify-between px-4 py-3 rounded-xl text-[15px] font-medium transition-all duration-200 cursor-pointer select-none border-none outline-none bg-transparent text-left",
             isActive
@@ -79,7 +93,7 @@ function SidebarItem({
         
         {isOpen && (
           <div className="mt-1 ml-6 pl-4 border-l border-[#E2ECE5] flex flex-col gap-1.5 animate-slide-up">
-            {item.children.map((child: any) => {
+            {item.children?.map((child) => {
               const ChildIcon = child.icon;
               const isChildActive = activeTab === getTabFromHref(child.href);
               return (
@@ -123,7 +137,18 @@ function SidebarItem({
 }
 
 export default function AppSidebar({ onClose }: AppSidebarProps) {
-  const { setActiveTab } = useTab();
+  const { activeTab, setActiveTab } = useTab();
+  const [manualOpenItemLabel, setManualOpenItemLabel] = useState<string | null>(null);
+
+  const activeParentLabel = useMemo(() => {
+    const activeParent = NAV_ITEMS.find((item) =>
+      item.children?.some((child) => getTabFromHref(child.href) === activeTab)
+    );
+
+    return activeParent?.label ?? null;
+  }, [activeTab]);
+
+  const openItemLabel = manualOpenItemLabel ?? activeParentLabel;
 
   return (
     <aside className="flex flex-col h-full bg-[#FFFFFF] border-r border-[#E2ECE5] w-full animate-fade-in">
@@ -160,7 +185,13 @@ export default function AppSidebar({ onClose }: AppSidebarProps) {
           <SidebarItem 
             key={item.label} 
             item={item} 
-            onClose={onClose} 
+            onClose={onClose}
+            isOpen={openItemLabel === item.label}
+            onToggle={() => setManualOpenItemLabel((current) => {
+              const visibleItemLabel = current ?? activeParentLabel;
+              return visibleItemLabel === item.label ? null : item.label;
+            })}
+            onNavigate={() => setManualOpenItemLabel(null)}
           />
         ))}
       </nav>

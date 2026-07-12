@@ -11,6 +11,7 @@ function getTabFromHref(href: string): string {
   if (href === "/giao-dich") return "transactions";
   if (href === "/ngan-sach") return "budget";
   if (href === "/ho-so-no") return "debts";
+  if (href === "/hop-dong-no") return "debt-contracts";
   if (href === "/bao-cao") return "reports";
   if (href === "/cai-dat") return "settings";
   return "";
@@ -18,14 +19,15 @@ function getTabFromHref(href: string): string {
 
 export default function BottomNavigation() {
   const { activeTab, setActiveTab } = useTab();
-  const [isPopupOpen, setIsPopupOpen] = useState(false);
+  const [openPopupLabel, setOpenPopupLabel] = useState<string | null>(null);
   const popupRef = useRef<HTMLDivElement>(null);
+  const isPopupOpen = openPopupLabel !== null;
 
   // Close popup when clicking outside
   useEffect(() => {
     function handleClickOutside(event: MouseEvent | TouchEvent) {
       if (popupRef.current && !popupRef.current.contains(event.target as Node)) {
-        setIsPopupOpen(false);
+        setOpenPopupLabel(null);
       }
     }
 
@@ -39,21 +41,16 @@ export default function BottomNavigation() {
     };
   }, [isPopupOpen]);
 
-  // Close popup on active tab change
-  useEffect(() => {
-    setIsPopupOpen(false);
-  }, [activeTab]);
-
   const handleLinkClick = (e: React.MouseEvent, href: string) => {
     e.preventDefault();
     const tab = getTabFromHref(href);
     setActiveTab(tab);
-    setIsPopupOpen(false);
+    setOpenPopupLabel(null);
   };
 
   return (
     <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-border-custom z-40 pb-safe shadow-[0_-4px_16px_rgba(0,0,0,0.03)]">
-      <div className="flex justify-around items-center h-16 px-2 relative">
+      <div className="flex justify-around items-center h-16 px-2 relative" ref={popupRef}>
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           const hasChildren = !!item.children;
@@ -63,9 +60,9 @@ export default function BottomNavigation() {
 
           if (hasChildren) {
             return (
-              <div key={item.label} className="flex-1 h-full relative" ref={popupRef}>
+              <div key={item.label} className="flex-1 h-full relative">
                 <button
-                  onClick={() => setIsPopupOpen(!isPopupOpen)}
+                  onClick={() => setOpenPopupLabel((current) => (current === item.label ? null : item.label))}
                   className="w-full h-full flex flex-col items-center justify-center py-2 transition-all duration-150 relative active:scale-95 cursor-pointer border-none bg-transparent outline-none"
                 >
                   <div
@@ -91,7 +88,7 @@ export default function BottomNavigation() {
                 </button>
 
                 {/* Popover Menu above the item */}
-                {isPopupOpen && (
+                {openPopupLabel === item.label && (
                   <div className="absolute bottom-18 left-1/2 -translate-x-1/2 w-36 bg-white rounded-2xl shadow-xl border border-border-custom flex flex-col p-1.5 z-50 animate-slide-up">
                     {/* Small triangle arrow */}
                     <div className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-3 h-3 bg-white border-r border-b border-border-custom rotate-45" />

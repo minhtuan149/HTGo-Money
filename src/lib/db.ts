@@ -56,6 +56,8 @@ export async function ensureDbInitialized() {
         name VARCHAR(255) NOT NULL,
         entity VARCHAR(255) NOT NULL,
         type VARCHAR(20) NOT NULL,
+        debt_group VARCHAR(20) NOT NULL DEFAULT 'partner',
+        contract_type VARCHAR(20),
         total_amount DOUBLE PRECISION NOT NULL,
         paid_amount DOUBLE PRECISION NOT NULL,
         due_date VARCHAR(10) NOT NULL,
@@ -63,6 +65,9 @@ export async function ensureDbInitialized() {
         user_id VARCHAR(255) REFERENCES users(id) ON DELETE CASCADE
       );
     `);
+
+    await client.query("ALTER TABLE debts ADD COLUMN IF NOT EXISTS debt_group VARCHAR(20) NOT NULL DEFAULT 'partner';");
+    await client.query("ALTER TABLE debts ADD COLUMN IF NOT EXISTS contract_type VARCHAR(20);");
 
     // 2. Ensure the single-user app has an owner record without inserting demo finance data.
     const userCheck = await client.query("SELECT COUNT(*) FROM users");

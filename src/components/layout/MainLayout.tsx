@@ -19,6 +19,7 @@ import DashboardPage from "@/components/pages/dashboard/DashboardPage";
 import TransactionsPage from "@/components/pages/transactions/TransactionsPage";
 import BudgetPage from "@/components/pages/budget/BudgetPage";
 import DebtsPage from "@/components/pages/debts/DebtsPage";
+import DebtContractsPage from "@/components/pages/debts/DebtContractsPage";
 import ReportsPage from "@/components/pages/reports/ReportsPage";
 import SettingsPage from "@/components/pages/settings/SettingsPage";
 
@@ -35,6 +36,7 @@ function getTabFromHref(href: string): string {
   if (href === "/giao-dich") return "transactions";
   if (href === "/ngan-sach") return "budget";
   if (href === "/ho-so-no") return "debts";
+  if (href === "/hop-dong-no") return "debt-contracts";
   if (href === "/bao-cao") return "reports";
   if (href === "/cai-dat") return "settings";
   return "";
@@ -310,7 +312,7 @@ function MainLayoutContent({ children }: { children: React.ReactNode }) {
         <DesktopHeader />
         <MobileHeader title={pageTitle} />
 
-        <MobilePullToRefresh className="flex-1 overflow-y-auto px-4 md:px-8 pt-[4.5rem] md:pt-6 pb-footer-clearance md:pb-8">
+        <MobilePullToRefresh resetKey={activeTab} className="flex-1 overflow-y-auto px-4 md:px-8 pt-16 md:pt-6 pb-footer-clearance md:pb-8">
           <div className="max-w-[1800px] mx-auto w-full min-h-full animate-fade-in relative">
             
             {/* Hidden container to keep NextJS router components alive without blocking CSS views */}
@@ -331,6 +333,10 @@ function MainLayoutContent({ children }: { children: React.ReactNode }) {
 
             <div className={activeTab === "debts" ? "block" : "hidden"}>
               <DebtsPage />
+            </div>
+
+            <div className={activeTab === "debt-contracts" ? "block" : "hidden"}>
+              <DebtContractsPage />
             </div>
 
             <div className={activeTab === "reports" ? "block" : "hidden"}>

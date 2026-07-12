@@ -8,7 +8,6 @@ import { TextDropdown } from "@/components/ui/text-dropdown";
 import ProgressBar from "@/components/shared/ProgressBar";
 import Modal from "@/components/shared/Modal";
 import { createOrUpdateBudget } from "@/app/actions";
-import { Budget } from "@/types";
 import { formatCurrency } from "@/lib/utils";
 import { cn } from "@/lib/utils";
 import { useTab } from "@/components/providers/TabProvider";
@@ -37,7 +36,11 @@ export default function BudgetPage() {
   const [selectedMonth, setSelectedMonth] = useState(months[0]);
 
   useEffect(() => {
-    const handleOpen = () => setIsAddOpen(true);
+    const handleOpen = (event: Event) => {
+      if (event instanceof CustomEvent && event.detail?.tab === "budget") {
+        setIsAddOpen(true);
+      }
+    };
     window.addEventListener("open-mobile-add", handleOpen);
     return () => window.removeEventListener("open-mobile-add", handleOpen);
   }, []);

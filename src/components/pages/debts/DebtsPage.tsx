@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { Plus, User, ArrowUpRight, ArrowDownRight, Calendar, Landmark, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
 import { TextDropdown } from "@/components/ui/text-dropdown";
 import ProgressBar from "@/components/shared/ProgressBar";
@@ -41,7 +42,11 @@ export default function DebtsPage() {
   const [deleteTarget, setDeleteTarget] = useState<Debt | null>(null);
 
   useEffect(() => {
-    const handleOpen = () => setIsAddOpen(true);
+    const handleOpen = (event: Event) => {
+      if (event instanceof CustomEvent && event.detail?.tab === "debts") {
+        setIsAddOpen(true);
+      }
+    };
     window.addEventListener("open-mobile-add", handleOpen);
     return () => window.removeEventListener("open-mobile-add", handleOpen);
   }, []);
@@ -69,6 +74,7 @@ export default function DebtsPage() {
       name: newDebt.name,
       entity: newDebt.entity,
       type: newDebt.type,
+      debtGroup: "partner" as const,
       totalAmount: Number(newDebt.totalAmount),
       paidAmount: Number(newDebt.paidAmount),
       dueDate: newDebt.dueDate,
@@ -103,6 +109,8 @@ export default function DebtsPage() {
         name: editDebt.name,
         entity: editDebt.entity,
         type: editDebt.type,
+        debtGroup: editDebt.debtGroup || "partner",
+        contractType: editDebt.contractType,
         totalAmount: Number(editDebt.totalAmount),
         paidAmount: Number(editDebt.paidAmount),
         dueDate: editDebt.dueDate,
@@ -134,7 +142,7 @@ export default function DebtsPage() {
     }
   };
 
-  const filteredDebts = debts.filter((d) => d.type === activeTab);
+  const filteredDebts = debts.filter((d) => (d.debtGroup || "partner") === "partner" && d.type === activeTab);
 
   // Totals for metrics
   const totalAmount = filteredDebts.reduce((sum, d) => sum + d.totalAmount, 0);
@@ -147,8 +155,8 @@ export default function DebtsPage() {
       {/* Page Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-xl font-bold text-main-text">Hồ sơ nợ</h2>
-          <p className="text-xs text-secondary-text">Theo dõi nợ phải thu và nợ phải trả</p>
+          <h2 className="text-xl font-bold text-main-text">Hồ sơ đối tác</h2>
+          <p className="text-xs text-secondary-text">Theo dõi nợ phải thu và nợ phải trả theo từng đối tác</p>
         </div>
         <Button
           onClick={() => {
@@ -158,7 +166,7 @@ export default function DebtsPage() {
           className="hidden md:flex items-center gap-1.5 h-10 px-4 rounded-xl font-bold text-xs"
         >
           <Plus className="w-4 h-4 stroke-[2.5]" />
-          Thêm khoản nợ
+          Thêm hồ sơ đối tác
         </Button>
       </div>
 
@@ -332,7 +340,7 @@ export default function DebtsPage() {
         )}
       </div>
       {/* Add Debt Modal */}
-      <Modal isOpen={isAddOpen} onClose={() => setIsAddOpen(false)} title="Thêm hồ sơ nợ mới">
+      <Modal isOpen={isAddOpen} onClose={() => setIsAddOpen(false)} title="Thêm hồ sơ đối tác mới">
         <form onSubmit={handleAddDebt} className="space-y-4 pt-1">
           <div className="space-y-1.5">
             <label className="text-xs font-semibold text-secondary-text">Tên khoản nợ</label>
@@ -378,10 +386,9 @@ export default function DebtsPage() {
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-secondary-text">Hạn thanh toán</label>
-              <Input 
-                type="date" 
+              <DatePicker
                 value={newDebt.dueDate}
-                onChange={(e) => setNewDebt({ ...newDebt, dueDate: e.target.value })}
+                onChange={(dueDate) => setNewDebt({ ...newDebt, dueDate })}
                 required 
               />
             </div>
@@ -456,10 +463,9 @@ export default function DebtsPage() {
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-secondary-text">Hạn thanh toán</label>
-                <Input
-                  type="date"
+                <DatePicker
                   value={editDebt.dueDate}
-                  onChange={(e) => setEditDebt({ ...editDebt, dueDate: e.target.value })}
+                  onChange={(dueDate) => setEditDebt({ ...editDebt, dueDate })}
                   required
                 />
               </div>

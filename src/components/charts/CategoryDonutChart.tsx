@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
+import type { TooltipContentProps } from "recharts";
 import { formatCurrency } from "@/lib/utils";
 
 interface CategoryDonutChartProps {
@@ -9,15 +10,44 @@ interface CategoryDonutChartProps {
   totalExpense?: number;
 }
 
+const subscribe = () => () => {};
+const getClientSnapshot = () => true;
+const getServerSnapshot = () => false;
+
+function useIsClient() {
+  return useSyncExternalStore(subscribe, getClientSnapshot, getServerSnapshot);
+}
+
+function CategoryTooltip({
+  active,
+  payload,
+  totalExpense,
+}: Partial<TooltipContentProps<number, string>> & { totalExpense: number }) {
+  if (active && payload && payload.length) {
+    const p = payload[0];
+    const value = Number(p.value ?? 0);
+    const amount = (totalExpense * value) / 100;
+
+    return (
+      <div className="bg-white p-2.5 border border-border-custom rounded-xl shadow-md">
+        <p className="text-xs font-bold text-main-text mb-0.5">{String(p.name ?? "")}</p>
+        <p className="text-xs text-secondary-text font-semibold">
+          Tỷ lệ: <span className="text-primary font-bold">{value}%</span>
+        </p>
+        <p className="text-[11px] text-secondary-text/80">
+          Giá trị: <span className="font-semibold">{formatCurrency(amount)}</span>
+        </p>
+      </div>
+    );
+  }
+  return null;
+}
+
 export default function CategoryDonutChart({
   data,
   totalExpense = 15720000,
 }: CategoryDonutChartProps) {
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = useIsClient();
 
   if (!mounted) {
     return (
@@ -26,25 +56,6 @@ export default function CategoryDonutChart({
       </div>
     );
   }
-
-  const CustomTooltip = ({ active, payload }: any) => {
-    if (active && payload && payload.length) {
-      const p = payload[0];
-      const amount = (totalExpense * p.value) / 100;
-      return (
-        <div className="bg-white p-2.5 border border-border-custom rounded-xl shadow-md">
-          <p className="text-xs font-bold text-main-text mb-0.5">{p.name}</p>
-          <p className="text-xs text-secondary-text font-semibold">
-            Tỷ lệ: <span className="text-primary font-bold">{p.value}%</span>
-          </p>
-          <p className="text-[11px] text-secondary-text/80">
-            Giá trị: <span className="font-semibold">{formatCurrency(amount)}</span>
-          </p>
-        </div>
-      );
-    }
-    return null;
-  };
 
   return (
     <div className="flex flex-col sm:flex-row items-center justify-between gap-6 w-full py-1">
@@ -65,10 +76,10 @@ export default function CategoryDonutChart({
                 <Cell key={`cell-${index}`} fill={entry.color} stroke="#FFFFFF" strokeWidth={2} />
               ))}
             </Pie>
-            <Tooltip content={<CustomTooltip />} />
+            <Tooltip content={<CategoryTooltip totalExpense={totalExpense} />} />
           </PieChart>
         </ResponsiveContainer>
-        
+
         {/* Absolute center element inside donut */}
         <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center px-6">
           <span className="text-[10px] text-secondary-text font-medium uppercase tracking-wider mb-0.5">Tổng chi</span>

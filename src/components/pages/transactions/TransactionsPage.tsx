@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { Plus, Search, Filter } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DatePicker } from "@/components/ui/date-picker";
 import { TextDropdown } from "@/components/ui/text-dropdown";
 import FilterChips from "@/components/shared/FilterChips";
 import TransactionList from "@/components/shared/TransactionList";
@@ -30,7 +31,11 @@ export default function TransactionsPage() {
   const [deleteTarget, setDeleteTarget] = useState<Transaction | null>(null);
 
   useEffect(() => {
-    const handleOpen = () => setIsAddOpen(true);
+    const handleOpen = (event: Event) => {
+      if (event instanceof CustomEvent && event.detail?.tab === "transactions") {
+        setIsAddOpen(true);
+      }
+    };
     window.addEventListener("open-mobile-add", handleOpen);
     return () => window.removeEventListener("open-mobile-add", handleOpen);
   }, []);
@@ -220,10 +225,9 @@ export default function TransactionsPage() {
             </div>
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-secondary-text">Ngày thực hiện</label>
-              <Input 
-                type="date" 
+              <DatePicker
                 value={newTx.date}
-                onChange={(e) => setNewTx({ ...newTx, date: e.target.value })}
+                onChange={(date) => setNewTx({ ...newTx, date })}
                 required 
               />
             </div>

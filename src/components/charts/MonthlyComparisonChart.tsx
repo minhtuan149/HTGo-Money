@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import {
   BarChart,
   Bar,
@@ -11,18 +11,52 @@ import {
   Legend,
   ResponsiveContainer,
 } from "recharts";
+import type { TooltipContentProps } from "recharts";
 import { formatCurrency } from "@/lib/utils";
 
 interface MonthlyComparisonChartProps {
   data: { month: string; expense: number; income: number }[];
 }
 
-export default function MonthlyComparisonChart({ data }: MonthlyComparisonChartProps) {
-  const [mounted, setMounted] = useState(false);
+const subscribe = () => () => {};
+const getClientSnapshot = () => true;
+const getServerSnapshot = () => false;
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+function useIsClient() {
+  return useSyncExternalStore(subscribe, getClientSnapshot, getServerSnapshot);
+}
+
+function CustomTooltip({ active, payload }: Partial<TooltipContentProps<number, string>>) {
+  if (active && payload && payload.length) {
+    const firstPayload = payload[0].payload as { month?: string } | undefined;
+    const income = Number(payload[0].value ?? 0);
+    const expense = Number(payload[1]?.value ?? 0);
+
+    return (
+      <div className="bg-white p-3 border border-border-custom rounded-xl shadow-md space-y-1">
+        <p className="text-xs font-semibold text-secondary-text border-b border-border-custom pb-1 mb-1">
+          {firstPayload?.month}
+        </p>
+        <p className="text-xs font-bold text-success-custom">
+          Thu nhập: {formatCurrency(income)}
+        </p>
+        <p className="text-xs font-bold text-danger-custom">
+          Chi tiêu: {formatCurrency(expense)}
+        </p>
+        <p className="text-[11px] font-bold text-secondary-text pt-1 border-t border-border-custom">
+          Dòng tiền:{" "}
+          <span className={income - expense >= 0 ? "text-success-custom" : "text-danger-custom"}>
+            {formatCurrency(income - expense)}
+          </span>
+        </p>
+      </div>
+    );
+  }
+  return null;
+}
+
+export default function MonthlyComparisonChart({ data }: MonthlyComparisonChartProps) {
+  const mounted = useIsClient();
 
   if (!mounted) {
     return (
@@ -36,31 +70,6 @@ export default function MonthlyComparisonChart({ data }: MonthlyComparisonChartP
     if (value === 0) return "0";
     if (value >= 1000000) return `${(value / 1000000).toFixed(0)}Mđ`;
     return `${(value / 1000).toFixed(0)}Kđ`;
-  };
-
-  const CustomTooltip = ({ active, payload }: any) => {
-    if (active && payload && payload.length) {
-      return (
-        <div className="bg-white p-3 border border-border-custom rounded-xl shadow-md space-y-1">
-          <p className="text-xs font-semibold text-secondary-text border-b border-border-custom pb-1 mb-1">
-            {payload[0].payload.month}
-          </p>
-          <p className="text-xs font-bold text-success-custom">
-            Thu nhập: {formatCurrency(payload[0].value)}
-          </p>
-          <p className="text-xs font-bold text-danger-custom">
-            Chi tiêu: {formatCurrency(payload[1].value)}
-          </p>
-          <p className="text-[11px] font-bold text-secondary-text pt-1 border-t border-border-custom">
-            Dòng tiền:{" "}
-            <span className={payload[0].value - payload[1].value >= 0 ? "text-success-custom" : "text-danger-custom"}>
-              {formatCurrency(payload[0].value - payload[1].value)}
-            </span>
-          </p>
-        </div>
-      );
-    }
-    return null;
   };
 
   return (

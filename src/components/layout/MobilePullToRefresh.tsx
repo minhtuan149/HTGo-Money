@@ -8,6 +8,7 @@ import AppLoadingScreen from "@/components/shared/AppLoadingScreen";
 interface MobilePullToRefreshProps {
   children: React.ReactNode;
   className?: string;
+  resetKey?: string;
 }
 
 const PULL_THRESHOLD = 74;
@@ -26,12 +27,21 @@ function isFormControl(target: EventTarget | null) {
 export default function MobilePullToRefresh({
   children,
   className,
+  resetKey,
 }: MobilePullToRefreshProps) {
   const scrollRef = useRef<HTMLElement>(null);
   const startYRef = useRef(0);
   const pullingRef = useRef(false);
   const [pullDistance, setPullDistance] = useState(0);
   const [isRefreshing, setIsRefreshing] = useState(false);
+
+  useEffect(() => {
+    pullingRef.current = false;
+    scrollRef.current?.scrollTo({ top: 0, left: 0 });
+    const frame = window.requestAnimationFrame(() => setPullDistance(0));
+
+    return () => window.cancelAnimationFrame(frame);
+  }, [resetKey]);
 
   useEffect(() => {
     const preventZoom = (event: Event) => event.preventDefault();

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { TrendingUp, TrendingDown, Wallet, Calendar } from "lucide-react";
+import { TrendingUp, TrendingDown, Wallet } from "lucide-react";
 import FilterChips from "@/components/shared/FilterChips";
 import MonthlyComparisonChart from "@/components/charts/MonthlyComparisonChart";
 import CategoryDonutChart from "@/components/charts/CategoryDonutChart";

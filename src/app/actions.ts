@@ -150,7 +150,7 @@ export async function createOrUpdateBudget(category: string, limit: number, mont
 
 export async function getDebts(): Promise<Debt[]> {
   const res = await query(
-    `SELECT id, name, entity, type, total_amount as "totalAmount", paid_amount as "paidAmount", due_date as "dueDate", status 
+    `SELECT id, name, entity, type, debt_group as "debtGroup", contract_type as "contractType", total_amount as "totalAmount", paid_amount as "paidAmount", due_date as "dueDate", status 
      FROM debts 
      WHERE user_id = $1 
      ORDER BY due_date ASC`,
@@ -161,6 +161,8 @@ export async function getDebts(): Promise<Debt[]> {
     name: row.name,
     entity: row.entity,
     type: row.type as "receivable" | "payable",
+    debtGroup: (row.debtGroup || "partner") as "partner" | "contract",
+    contractType: row.contractType as "unsecured" | "credit" | undefined,
     totalAmount: Number(row.totalAmount),
     paidAmount: Number(row.paidAmount),
     dueDate: row.dueDate,
@@ -172,9 +174,21 @@ export async function createDebt(debt: Omit<Debt, "id" | "status">): Promise<Deb
   const id = `dt-${Date.now()}`;
   const status = "normal"; // default
   await query(
-    `INSERT INTO debts (id, name, entity, type, total_amount, paid_amount, due_date, status, user_id) 
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-    [id, debt.name, debt.entity, debt.type, debt.totalAmount, debt.paidAmount, debt.dueDate, status, DEFAULT_USER_ID]
+    `INSERT INTO debts (id, name, entity, type, debt_group, contract_type, total_amount, paid_amount, due_date, status, user_id) 
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+    [
+      id,
+      debt.name,
+      debt.entity,
+      debt.type,
+      debt.debtGroup || "partner",
+      debt.contractType || null,
+      debt.totalAmount,
+      debt.paidAmount,
+      debt.dueDate,
+      status,
+      DEFAULT_USER_ID,
+    ]
   );
   revalidatePath("/");
   return {
@@ -190,16 +204,20 @@ export async function updateDebt(id: string, debt: Omit<Debt, "id">): Promise<De
      SET name = $1,
          entity = $2,
          type = $3,
-         total_amount = $4,
-         paid_amount = $5,
-         due_date = $6,
-         status = $7
-     WHERE id = $8 AND user_id = $9
-     RETURNING id, name, entity, type, total_amount as "totalAmount", paid_amount as "paidAmount", due_date as "dueDate", status`,
+         debt_group = $4,
+         contract_type = $5,
+         total_amount = $6,
+         paid_amount = $7,
+         due_date = $8,
+         status = $9
+     WHERE id = $10 AND user_id = $11
+     RETURNING id, name, entity, type, debt_group as "debtGroup", contract_type as "contractType", total_amount as "totalAmount", paid_amount as "paidAmount", due_date as "dueDate", status`,
     [
       debt.name,
       debt.entity,
       debt.type,
+      debt.debtGroup || "partner",
+      debt.contractType || null,
       debt.totalAmount,
       debt.paidAmount,
       debt.dueDate,
@@ -220,6 +238,8 @@ export async function updateDebt(id: string, debt: Omit<Debt, "id">): Promise<De
     name: row.name,
     entity: row.entity,
     type: row.type as "receivable" | "payable",
+    debtGroup: (row.debtGroup || "partner") as "partner" | "contract",
+    contractType: row.contractType as "unsecured" | "credit" | undefined,
     totalAmount: Number(row.totalAmount),
     paidAmount: Number(row.paidAmount),
     dueDate: row.dueDate,

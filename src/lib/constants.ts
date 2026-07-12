@@ -5,7 +5,9 @@ import {
   FileText, 
   TrendingUp, 
   Settings,
-  Wallet
+  Wallet,
+  Handshake,
+  CreditCard
 } from "lucide-react";
 
 export const NAV_ITEMS = [
@@ -37,8 +39,19 @@ export const NAV_ITEMS = [
   },
   {
     label: "Hồ sơ nợ",
-    href: "/ho-so-no",
     icon: FileText,
+    children: [
+      {
+        label: "Hồ sơ đối tác",
+        href: "/ho-so-no",
+        icon: Handshake,
+      },
+      {
+        label: "Hợp đồng nợ",
+        href: "/hop-dong-no",
+        icon: CreditCard,
+      },
+    ],
   },
   {
     label: "Cài đặt",
