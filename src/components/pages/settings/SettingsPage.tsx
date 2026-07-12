@@ -1,0 +1,275 @@
+"use client";
+
+import { useState } from "react";
+import Image from "next/image";
+import { User, Bell, Shield, Smartphone, Heart, ExternalLink, LogOut } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { updateUser } from "@/app/actions";
+import ConfirmDialog from "@/components/shared/ConfirmDialog";
+import InstallOnHomeScreenCard from "./InstallOnHomeScreenCard";
+
+import { useTab } from "@/components/providers/TabProvider";
+
+export default function SettingsPage() {
+  const { user, setUser } = useTab();
+  const [profile, setProfile] = useState({
+    name: user.name,
+    email: user.email,
+    avatar: user.avatar,
+  });
+
+  const [notifications, setNotifications] = useState({
+    budgetAlert: true,
+    dailyReminder: true,
+    weeklyReport: false,
+    debtReminder: true,
+  });
+  const [isLogoutOpen, setIsLogoutOpen] = useState(false);
+
+  const darkMode = false;
+
+  const handleLogout = () => {
+    localStorage.clear();
+    sessionStorage.clear();
+    window.location.href = "/";
+  };
+
+  const handleSaveProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const updated = await updateUser(profile.name, profile.email);
+      setUser(updated);
+      alert("Đã cập nhật thông tin cá nhân thành công!");
+    } catch (err) {
+      console.error("Failed to update profile:", err);
+      alert("Lỗi khi cập nhật thông tin cá nhân");
+    }
+  };
+
+  return (
+    <div className="space-y-6 md:space-y-8 animate-fade-in pb-10">
+      {/* Header */}
+      <div>
+        <h2 className="text-xl font-bold text-main-text">Cài đặt ứng dụng</h2>
+        <p className="text-xs text-secondary-text">Cấu hình hồ sơ và tùy chọn hiển thị</p>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        {/* Left side: Profile configuration */}
+        <div className="lg:col-span-7 space-y-6">
+          {/* Profile Card */}
+          <div className="p-5 md:p-6 rounded-2xl border border-border-custom bg-white shadow-[0_2px_8px_rgba(0,0,0,0.01)]">
+            <h3 className="font-bold text-sm md:text-base text-main-text mb-5 flex items-center gap-2">
+              <User className="w-5 h-5 text-primary" />
+              Thông tin cá nhân
+            </h3>
+            
+            <form onSubmit={handleSaveProfile} className="space-y-4">
+              <div className="flex flex-col sm:flex-row items-center gap-5 pb-2">
+                <Image
+                  src={profile.avatar}
+                  alt={profile.name}
+                  width={80}
+                  height={80}
+                  unoptimized
+                  className="w-20 h-20 rounded-2xl object-cover border border-border-custom shadow-inner"
+                />
+                <div className="text-center sm:text-left space-y-1">
+                  <Button type="button" variant="outline" className="h-9 text-xs rounded-xl px-4 font-semibold">
+                    Thay ảnh đại diện
+                  </Button>
+                  <p className="text-[10px] text-secondary-text">Định dạng JPG, PNG. Tối đa 2MB.</p>
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-secondary-text">Họ và tên</label>
+                <Input
+                  type="text"
+                  value={profile.name}
+                  onChange={(e) => setProfile({ ...profile, name: e.target.value })}
+                  required
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-secondary-text">Địa chỉ email</label>
+                <Input
+                  type="email"
+                  value={profile.email}
+                  onChange={(e) => setProfile({ ...profile, email: e.target.value })}
+                  required
+                />
+              </div>
+
+              <div className="pt-2">
+                <Button type="submit" className="w-full sm:w-auto text-xs h-10 px-6 font-semibold">
+                  Lưu thay đổi
+                </Button>
+              </div>
+            </form>
+          </div>
+
+          {/* Preferences Settings */}
+          <div className="p-5 md:p-6 rounded-2xl border border-border-custom bg-white shadow-[0_2px_8px_rgba(0,0,0,0.01)]">
+            <h3 className="font-bold text-sm md:text-base text-main-text mb-5 flex items-center gap-2">
+              <Shield className="w-5 h-5 text-primary" />
+              Tùy chọn hiển thị
+            </h3>
+            
+            <div className="space-y-4">
+              <div className="flex items-center justify-between py-1">
+                <div>
+                  <span className="block text-xs font-bold text-main-text">Chế độ tối (Dark Mode)</span>
+                  <span className="block text-[10px] text-secondary-text">Chuyển sang giao diện nền tối (Chưa khả dụng trong phiên bản này)</span>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={darkMode}
+                  disabled
+                  className="w-9 h-5 bg-gray-200 checked:bg-primary rounded-full appearance-none relative before:content-[''] before:absolute before:h-4 before:w-4 before:bg-white before:rounded-full before:top-0.5 before:left-0.5 checked:before:translate-x-4 before:transition-transform cursor-not-allowed opacity-50"
+                />
+              </div>
+              <div className="flex items-center justify-between py-1 border-t border-border-custom/55 pt-4">
+                <div>
+                  <span className="block text-xs font-bold text-main-text">Đơn vị tiền tệ chính</span>
+                  <span className="block text-[10px] text-secondary-text font-medium">Việt Nam Đồng (VND - đ)</span>
+                </div>
+                <span className="text-xs font-bold text-primary bg-primary-light px-2.5 py-1 rounded-lg">VND</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Right side: Notifications & App details */}
+        <div className="lg:col-span-5 space-y-6">
+          {/* Notifications Card */}
+          <div className="p-5 md:p-6 rounded-2xl border border-border-custom bg-white shadow-[0_2px_8px_rgba(0,0,0,0.01)]">
+            <h3 className="font-bold text-sm md:text-base text-main-text mb-5 flex items-center gap-2">
+              <Bell className="w-5 h-5 text-primary" />
+              Thông báo nhắc nhở
+            </h3>
+
+            <div className="space-y-4">
+              {/* Alert 1 */}
+              <div className="flex items-center justify-between py-1">
+                <div>
+                  <span className="block text-xs font-bold text-main-text">Cảnh báo vượt ngân sách</span>
+                  <span className="block text-[10px] text-secondary-text">Thông báo khi chi tiêu danh mục vượt 85% hạn mức</span>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={notifications.budgetAlert}
+                  disabled
+                  readOnly
+                  className="w-9 h-5 bg-gray-200 checked:bg-primary rounded-full appearance-none relative before:content-[''] before:absolute before:h-4 before:w-4 before:bg-white before:rounded-full before:top-0.5 before:left-0.5 checked:before:translate-x-4 before:transition-transform cursor-not-allowed opacity-50"
+                />
+              </div>
+
+              {/* Alert 2 */}
+              <div className="flex items-center justify-between py-1 border-t border-border-custom/50 pt-4">
+                <div>
+                  <span className="block text-xs font-bold text-main-text">Nhắc nhở ghi chép hàng ngày</span>
+                  <span className="block text-[10px] text-secondary-text">Nhắc nhở vào lúc 21:00 hàng tối</span>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={notifications.dailyReminder}
+                  disabled
+                  readOnly
+                  className="w-9 h-5 bg-gray-200 checked:bg-primary rounded-full appearance-none relative before:content-[''] before:absolute before:h-4 before:w-4 before:bg-white before:rounded-full before:top-0.5 before:left-0.5 checked:before:translate-x-4 before:transition-transform cursor-not-allowed opacity-50"
+                />
+              </div>
+
+              {/* Alert 3 */}
+              <div className="flex items-center justify-between py-1 border-t border-border-custom/50 pt-4">
+                <div>
+                  <span className="block text-xs font-bold text-main-text">Nhắc nhở hạn nợ</span>
+                  <span className="block text-[10px] text-secondary-text font-medium">Báo trước 3 ngày khi đến hạn phải thu/trả</span>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={notifications.debtReminder}
+                  disabled
+                  readOnly
+                  className="w-9 h-5 bg-gray-200 checked:bg-primary rounded-full appearance-none relative before:content-[''] before:absolute before:h-4 before:w-4 before:bg-white before:rounded-full before:top-0.5 before:left-0.5 checked:before:translate-x-4 before:transition-transform cursor-not-allowed opacity-50"
+                />
+              </div>
+            </div>
+          </div>
+
+          <InstallOnHomeScreenCard />
+
+          {/* App Info Card */}
+          <div className="p-5 md:p-6 rounded-2xl border border-border-custom bg-white shadow-[0_2px_8px_rgba(0,0,0,0.01)] space-y-4">
+            <h3 className="font-bold text-sm md:text-base text-main-text flex items-center gap-2">
+              <Smartphone className="w-5 h-5 text-primary" />
+              Thông tin phiên bản
+            </h3>
+            
+            <div className="space-y-2 text-xs">
+              <div className="flex justify-between py-1">
+                <span className="text-secondary-text font-medium">Ứng dụng:</span>
+                <span className="font-bold text-main-text">HTGo Money Web App</span>
+              </div>
+              <div className="flex justify-between py-1 border-t border-border-custom/50 pt-2">
+                <span className="text-secondary-text font-medium">Phiên bản:</span>
+                <span className="font-bold text-main-text">0.0.1 Beta (PWA Enabled)</span>
+              </div>
+              <div className="flex justify-between py-1 border-t border-border-custom/50 pt-2">
+                <span className="text-secondary-text font-medium">Nhà phát triển:</span>
+                <span className="font-bold text-primary flex items-center gap-1">
+                  HTGo Team <Heart className="w-3 h-3 text-danger-custom fill-danger-custom" />
+                </span>
+              </div>
+            </div>
+
+            <div className="pt-2">
+              <Button variant="outline" className="w-full text-xs h-10 font-semibold flex items-center justify-center gap-1.5">
+                Xem Điều khoản sử dụng
+                <ExternalLink className="w-3.5 h-3.5" />
+              </Button>
+            </div>
+          </div>
+
+          {/* Account Actions Card */}
+          <div className="p-5 md:p-6 rounded-2xl border border-border-custom bg-white shadow-[0_2px_8px_rgba(0,0,0,0.01)] space-y-4">
+            <h3 className="font-bold text-sm md:text-base text-main-text flex items-center gap-2">
+              <LogOut className="w-5 h-5 text-danger-custom" />
+              Tài khoản
+            </h3>
+
+            <div className="flex flex-col gap-3">
+              <p className="text-xs leading-relaxed text-secondary-text">
+                Đăng xuất khỏi thiết bị hiện tại và quay về màn hình chính.
+              </p>
+              <Button
+                type="button"
+                variant="destructive"
+                className="w-full text-xs h-10 font-semibold"
+                onClick={() => setIsLogoutOpen(true)}
+              >
+                <LogOut className="w-4 h-4" />
+                Đăng xuất
+              </Button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <ConfirmDialog
+        isOpen={isLogoutOpen}
+        onClose={() => setIsLogoutOpen(false)}
+        onConfirm={handleLogout}
+        title="Đăng xuất"
+        description="Bạn có chắc chắn muốn đăng xuất khỏi HTGo Money trên thiết bị này?"
+        confirmText="Đăng xuất"
+        cancelText="Ở lại"
+        variant="danger"
+      />
+    </div>
+  );
+}
