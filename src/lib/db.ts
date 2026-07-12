@@ -1,4 +1,5 @@
 import { Pool } from "pg";
+import { hashPassword } from "@/lib/password";
 
 const rawConnectionString = process.env.DATABASE_URL || "postgresql://postgres:postgres@localhost:5432/htgo_money";
 const connectionString = rawConnectionString.replace(/([?&]sslmode=)(require|prefer|verify-ca)(?=&|$)/, "$1verify-full");
@@ -23,7 +24,8 @@ export async function ensureDbInitialized() {
         id VARCHAR(255) PRIMARY KEY,
         name VARCHAR(255) NOT NULL,
         email VARCHAR(255) UNIQUE NOT NULL,
-        avatar TEXT NOT NULL
+        avatar TEXT NOT NULL,
+        password_hash TEXT
       );
     `);
 
@@ -68,6 +70,7 @@ export async function ensureDbInitialized() {
 
     await client.query("ALTER TABLE debts ADD COLUMN IF NOT EXISTS debt_group VARCHAR(20) NOT NULL DEFAULT 'partner';");
     await client.query("ALTER TABLE debts ADD COLUMN IF NOT EXISTS contract_type VARCHAR(20);");
+    await client.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS password_hash TEXT;");
 
     // 2. Ensure the single-user app has an owner record without inserting demo finance data.
     const userCheck = await client.query("SELECT COUNT(*) FROM users");
@@ -75,15 +78,21 @@ export async function ensureDbInitialized() {
 
     if (count === 0) {
       await client.query(
-        "INSERT INTO users (id, name, email, avatar) VALUES ($1, $2, $3, $4)",
+        "INSERT INTO users (id, name, email, avatar, password_hash) VALUES ($1, $2, $3, $4, $5)",
         [
           "user-1",
           process.env.DEFAULT_USER_NAME || "HTGo User",
           process.env.DEFAULT_USER_EMAIL || "user@htgo.money",
           process.env.DEFAULT_USER_AVATAR || "/icons/icon-192x192.png",
+          hashPassword(process.env.DEFAULT_USER_PASSWORD || "htgo123456"),
         ]
       );
     }
+
+    await client.query(
+      "UPDATE users SET password_hash = $1 WHERE id = $2 AND password_hash IS NULL",
+      [hashPassword(process.env.DEFAULT_USER_PASSWORD || "htgo123456"), "user-1"]
+    );
 
     isInitialized = true;
   } catch (error) {

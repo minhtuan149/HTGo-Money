@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { User, Bell, Shield, Smartphone, Heart, ExternalLink, LogOut } from "lucide-react";
+import { User, Bell, Shield, Smartphone, Heart, ExternalLink, LogOut, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { updateUser } from "@/app/actions";
+import { logoutUser, updateUser } from "@/app/actions";
 import ConfirmDialog from "@/components/shared/ConfirmDialog";
 import InstallOnHomeScreenCard from "./InstallOnHomeScreenCard";
 
@@ -26,19 +26,21 @@ export default function SettingsPage() {
     debtReminder: true,
   });
   const [isLogoutOpen, setIsLogoutOpen] = useState(false);
+  const [showEmailAdminNote, setShowEmailAdminNote] = useState(false);
 
   const darkMode = false;
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     localStorage.clear();
     sessionStorage.clear();
-    window.location.href = "/";
+    await logoutUser();
+    window.location.href = "/dang-nhap";
   };
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const updated = await updateUser(profile.name, profile.email);
+      const updated = await updateUser(profile.name);
       setUser(updated);
       alert("Đã cập nhật thông tin cá nhân thành công!");
     } catch (err) {
@@ -95,13 +97,34 @@ export default function SettingsPage() {
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-secondary-text">Địa chỉ email</label>
+                <div className="flex items-center gap-2">
+                  <label className="text-xs font-semibold text-secondary-text" htmlFor="profile-email">
+                    Địa chỉ email
+                  </label>
+                  <button
+                    type="button"
+                    className="inline-flex h-6 w-6 items-center justify-center rounded-full text-secondary-text transition-colors hover:bg-primary-light hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+                    aria-label="Xem ghi chú đổi email"
+                    title="Xem ghi chú đổi email"
+                    onClick={() => setShowEmailAdminNote((current) => !current)}
+                  >
+                    <Info className="h-3.5 w-3.5" />
+                  </button>
+                </div>
                 <Input
+                  id="profile-email"
                   type="email"
                   value={profile.email}
-                  onChange={(e) => setProfile({ ...profile, email: e.target.value })}
+                  disabled
+                  readOnly
+                  className="cursor-not-allowed bg-gray-50 text-secondary-text"
                   required
                 />
+                {showEmailAdminNote && (
+                  <p className="rounded-lg border border-primary/15 bg-primary-light px-3 py-2 text-[10px] font-medium leading-relaxed text-primary">
+                    Muốn đổi email, vui lòng liên hệ admin để được hỗ trợ.
+                  </p>
+                )}
               </div>
 
               <div className="pt-2">
@@ -216,7 +239,11 @@ export default function SettingsPage() {
               </div>
               <div className="flex justify-between py-1 border-t border-border-custom/50 pt-2">
                 <span className="text-secondary-text font-medium">Phiên bản:</span>
-                <span className="font-bold text-main-text">0.0.1 Beta (PWA Enabled)</span>
+                <span className="font-bold text-main-text">0.0.2 Beta</span>
+              </div>
+              <div className="flex justify-between py-1 border-t border-border-custom/50 pt-2">
+                <span className="text-secondary-text font-medium">PWA:</span>
+                <span className="font-bold text-main-text">Enabled</span>
               </div>
               <div className="flex justify-between py-1 border-t border-border-custom/50 pt-2">
                 <span className="text-secondary-text font-medium">Nhà phát triển:</span>
