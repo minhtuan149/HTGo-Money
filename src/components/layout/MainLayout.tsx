@@ -10,6 +10,7 @@ import { NAV_ITEMS } from "@/lib/constants";
 import Link from "next/link";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
+import { Shield } from "lucide-react";
 
 import { TabProvider, useTab } from "@/components/providers/TabProvider";
 import { User, Transaction, Budget, Debt } from "@/types";
@@ -66,6 +67,9 @@ function MainLayoutContent({ children }: { children: React.ReactNode }) {
   const pageTitle = findActiveItemLabel();
 
   const handleTabLinkClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
+    if (href === "/admin") {
+      return; // Allow standard navigation for Admin Panel
+    }
     e.preventDefault();
     const tab = getTabFromHref(href);
     setActiveTab(tab);
@@ -303,6 +307,18 @@ function MainLayoutContent({ children }: { children: React.ReactNode }) {
                 </Link>
               );
             })}
+            {user?.role === "admin" && (
+              <Link
+                href="/admin"
+                onClick={(e) => handleTabLinkClick(e, "/admin")}
+                className="flex items-center justify-center w-12 h-12 mx-auto rounded-xl transition-all duration-200 relative group text-secondary-text hover:bg-[#F4FBF6] hover:text-main-text"
+              >
+                <Shield className="w-5.5 h-5.5" />
+                <span className="absolute left-16 px-2.5 py-1 rounded bg-[#26332B] text-white text-xs font-medium opacity-0 group-hover:opacity-100 transition-opacity duration-150 pointer-events-none whitespace-nowrap shadow-md z-50">
+                  Admin Dashboard
+                </span>
+              </Link>
+            )}
           </nav>
         </div>
       </div>

@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { NAV_ITEMS } from "@/lib/constants";
-import { Lightbulb, X, ChevronDown } from "lucide-react";
+import { Lightbulb, X, ChevronDown, Shield } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useTab } from "@/components/providers/TabProvider";
@@ -60,6 +60,11 @@ function SidebarItem({
   const isActive = activeTab === itemTab || hasActiveChild;
 
   const handleLinkClick = (e: React.MouseEvent, href: string) => {
+    if (href === "/admin") {
+      onNavigate();
+      if (onClose) onClose();
+      return;
+    }
     e.preventDefault();
     const tab = getTabFromHref(href);
     setActiveTab(tab);
@@ -137,7 +142,7 @@ function SidebarItem({
 }
 
 export default function AppSidebar({ onClose }: AppSidebarProps) {
-  const { activeTab, setActiveTab } = useTab();
+  const { activeTab, setActiveTab, user } = useTab();
   const [manualOpenItemLabel, setManualOpenItemLabel] = useState<string | null>(null);
 
   const activeParentLabel = useMemo(() => {
@@ -163,7 +168,14 @@ export default function AppSidebar({ onClose }: AppSidebarProps) {
             className="w-9 h-9 rounded-xl object-contain shrink-0"
           />
           <div>
-            <h1 className="font-bold text-lg text-[#26332B] tracking-tight leading-none">HTGo Money</h1>
+            <h1 className="font-bold text-lg text-[#26332B] tracking-tight leading-none flex items-center gap-1.5">
+              HTGo Money
+              {user.tier === "pro" && (
+                <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-gradient-to-r from-amber-500 to-yellow-500 text-[8px] font-extrabold text-white uppercase tracking-wider shadow-sm leading-none">
+                  PRO
+                </span>
+              )}
+            </h1>
             <span className="text-[10px] text-secondary-text">Quản lý tài chính cá nhân</span>
           </div>
         </Link>
@@ -194,6 +206,20 @@ export default function AppSidebar({ onClose }: AppSidebarProps) {
             onNavigate={() => setManualOpenItemLabel(null)}
           />
         ))}
+        {user?.role === "admin" && (
+          <SidebarItem
+            key="Admin"
+            item={{
+              label: "Admin Dashboard",
+              href: "/admin",
+              icon: Shield,
+            }}
+            onClose={onClose}
+            isOpen={false}
+            onToggle={() => {}}
+            onNavigate={() => setManualOpenItemLabel(null)}
+          />
+        )}
       </nav>
 
       {/* Savings Tip Banner */}

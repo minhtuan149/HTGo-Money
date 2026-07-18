@@ -92,7 +92,7 @@ export async function registerUser(name: string, email: string, password: string
   const avatar = "/icons/icon-192x192.png";
 
   const res = await query(
-    "INSERT INTO users (id, name, email, avatar, password_hash) VALUES ($1, $2, $3, $4, $5) RETURNING name, email, avatar",
+    "INSERT INTO users (id, name, email, avatar, password_hash, tier, role) VALUES ($1, $2, $3, $4, $5, 'regular', 'user') RETURNING id, name, email, avatar, tier, role",
     [id, normalizedName, normalizedEmail, avatar, hashPassword(password)]
   );
 
@@ -125,7 +125,7 @@ export async function requestPasswordReset(email: string): Promise<LoginActionSt
 
 export async function getUser(): Promise<User> {
   const userId = await requireUserId();
-  const res = await query("SELECT name, email, avatar FROM users WHERE id = $1", [userId]);
+  const res = await query("SELECT id, name, email, avatar, tier, role FROM users WHERE id = $1", [userId]);
   if (res.rows.length === 0) {
     throw new Error("User not found");
   }
@@ -139,8 +139,26 @@ export async function updateUser(name: string): Promise<User> {
     throw new Error("Name is required");
   }
   const res = await query(
-    "UPDATE users SET name = $1 WHERE id = $2 RETURNING name, email, avatar",
+    "UPDATE users SET name = $1 WHERE id = $2 RETURNING id, name, email, avatar, tier, role",
     [normalizedName, userId]
+  );
+  revalidatePath("/");
+  return res.rows[0];
+}
+
+export async function updateUserTier(tier: "regular" | "pro"): Promise<User> {
+  const userId = await requireUserId();
+
+  if (tier === "regular") {
+    const currentUserRes = await query("SELECT tier FROM users WHERE id = $1", [userId]);
+    if (currentUserRes.rows.length > 0 && currentUserRes.rows[0].tier === "pro") {
+      throw new Error("Không thể hạ cấp từ tài khoản PRO xuống tài khoản thường.");
+    }
+  }
+
+  const res = await query(
+    "UPDATE users SET tier = $1 WHERE id = $2 RETURNING id, name, email, avatar, tier, role",
+    [tier, userId]
   );
   revalidatePath("/");
   return res.rows[0];
@@ -167,6 +185,20 @@ export async function getTransactions(): Promise<Transaction[]> {
 
 export async function createTransaction(tx: Omit<Transaction, "id">): Promise<Transaction> {
   const userId = await requireUserId();
+  
+  const user = await getUser();
+  if (user.tier === "regular") {
+    const currentMonthStr = tx.date.substring(0, 7);
+    const countRes = await query(
+      "SELECT COUNT(*) FROM transactions WHERE user_id = $1 AND date LIKE $2 || '%'",
+      [userId, currentMonthStr]
+    );
+    const count = parseInt(countRes.rows[0].count, 10);
+    if (count >= 30) {
+      throw new Error("limit_exceeded_transactions");
+    }
+  }
+
   const id = `tx-${Date.now()}`;
   await query(
     `INSERT INTO transactions (id, name, amount, category, date, type, note, user_id) 
@@ -220,6 +252,18 @@ export async function createOrUpdateBudget(category: string, limit: number, mont
     "SELECT id FROM budgets WHERE category = $1 AND month = $2 AND user_id = $3",
     [category, month, userId]
   );
+
+  const user = await getUser();
+  if (user.tier === "regular" && check.rows.length === 0) {
+    const countRes = await query(
+      "SELECT COUNT(*) FROM budgets WHERE user_id = $1 AND month = $2",
+      [userId, month]
+    );
+    const count = parseInt(countRes.rows[0].count, 10);
+    if (count >= 3) {
+      throw new Error("limit_exceeded_budgets");
+    }
+  }
 
   let id = `bg-${Date.now()}`;
   if (check.rows.length > 0) {
@@ -281,6 +325,19 @@ export async function getDebts(): Promise<Debt[]> {
 
 export async function createDebt(debt: Omit<Debt, "id" | "status">): Promise<Debt> {
   const userId = await requireUserId();
+
+  const user = await getUser();
+  if (user.tier === "regular") {
+    const countRes = await query(
+      "SELECT COUNT(*) FROM debts WHERE user_id = $1 AND status != 'completed'",
+      [userId]
+    );
+    const count = parseInt(countRes.rows[0].count, 10);
+    if (count >= 3) {
+      throw new Error("limit_exceeded_debts");
+    }
+  }
+
   const id = `dt-${Date.now()}`;
   const status = "normal"; // default
   await query(
@@ -625,4 +682,192 @@ export async function getReportsData(period: string): Promise<ReportPeriodData> 
     categoryDistribution,
     trendData,
   };
+}
+
+// --- ADMIN ACTIONS ---
+
+async function requireAdmin() {
+  const userId = await requireUserId();
+  const res = await query("SELECT role FROM users WHERE id = $1", [userId]);
+  if (res.rows.length === 0 || res.rows[0].role !== "admin") {
+    throw new Error("Unauthorized: Admin role required");
+  }
+  return userId;
+}
+
+export interface AdminStats {
+  totalUsers: number;
+  proUsers: number;
+  regularUsers: number;
+  adminUsers: number;
+  totalTransactions: number;
+  totalIncome: number;
+  totalExpense: number;
+  averageTransactionsPerUser: number;
+  registrationTrend: Array<{ month: string; count: number }>;
+  proRevenueTrend: Array<{ month: string; revenue: number; usersCount: number }>;
+  tierDistribution: Array<{ name: string; value: number; color: string }>;
+}
+
+export interface AdminUserListItem {
+  id: string;
+  name: string;
+  email: string;
+  avatar: string;
+  tier: "regular" | "pro";
+  role: "user" | "admin";
+  created_at: string;
+  transactionCount: number;
+  totalIncome: number;
+  totalExpense: number;
+  budgetCount: number;
+  debtCount: number;
+}
+
+export async function getAdminStats(): Promise<AdminStats> {
+  await requireAdmin();
+
+  // 1. Core user stats
+  const totalUsersRes = await query("SELECT COUNT(*) FROM users");
+  const proUsersRes = await query("SELECT COUNT(*) FROM users WHERE tier = 'pro'");
+  const regularUsersRes = await query("SELECT COUNT(*) FROM users WHERE tier = 'regular'");
+  const adminUsersRes = await query("SELECT COUNT(*) FROM users WHERE role = 'admin'");
+
+  const totalUsers = parseInt(totalUsersRes.rows[0].count, 10);
+  const proUsers = parseInt(proUsersRes.rows[0].count, 10);
+  const regularUsers = parseInt(regularUsersRes.rows[0].count, 10);
+  const adminUsers = parseInt(adminUsersRes.rows[0].count, 10);
+
+  // 2. Core transaction stats
+  const totalTxsRes = await query("SELECT COUNT(*) FROM transactions");
+  const totalIncomeRes = await query("SELECT COALESCE(SUM(amount), 0) as total FROM transactions WHERE type = 'income'");
+  const totalExpenseRes = await query("SELECT COALESCE(SUM(amount), 0) as total FROM transactions WHERE type = 'expense'");
+
+  const totalTransactions = parseInt(totalTxsRes.rows[0].count, 10);
+  const totalIncome = Number(totalIncomeRes.rows[0].total);
+  const totalExpense = Number(totalExpenseRes.rows[0].total);
+  const averageTransactionsPerUser = totalUsers > 0 ? Number((totalTransactions / totalUsers).toFixed(1)) : 0;
+
+  // 3. User Registration Trend (last 6 months)
+  const now = new Date();
+  const registrationTrend = [];
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const mStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    const label = `Th${d.getMonth() + 1}`;
+
+    const regCountRes = await query(
+      "SELECT COUNT(*) FROM users WHERE TO_CHAR(created_at, 'YYYY-MM') = $1",
+      [mStr]
+    );
+    registrationTrend.push({
+      month: label,
+      count: parseInt(regCountRes.rows[0].count, 10),
+    });
+  }
+
+  // 4. PRO Revenue Trend (last 6 months)
+  const proRevenueTrend = [];
+  const PRO_PRICE_VND = 49000;
+
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const mStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    const label = `Th${d.getMonth() + 1}`;
+
+    const proCountRes = await query(
+      "SELECT COUNT(*) FROM users WHERE tier = 'pro' AND TO_CHAR(created_at, 'YYYY-MM') <= $1",
+      [mStr]
+    );
+    const usersCount = parseInt(proCountRes.rows[0].count, 10);
+    const revenue = usersCount * PRO_PRICE_VND;
+
+    proRevenueTrend.push({
+      month: label,
+      revenue,
+      usersCount,
+    });
+  }
+
+  const tierDistribution = [
+    { name: "Tài khoản thường", value: regularUsers, color: "#6B7C70" },
+    { name: "Tài khoản PRO", value: proUsers, color: "#D97706" },
+  ];
+
+  return {
+    totalUsers,
+    proUsers,
+    regularUsers,
+    adminUsers,
+    totalTransactions,
+    totalIncome,
+    totalExpense,
+    averageTransactionsPerUser,
+    registrationTrend,
+    proRevenueTrend,
+    tierDistribution,
+  };
+}
+
+export async function getAdminUsers(): Promise<AdminUserListItem[]> {
+  await requireAdmin();
+
+  const res = await query(`
+    SELECT 
+      u.id, 
+      u.name, 
+      u.email, 
+      u.avatar, 
+      u.tier, 
+      u.role, 
+      u.created_at,
+      (SELECT COUNT(*) FROM transactions t WHERE t.user_id = u.id) as transaction_count,
+      (SELECT COALESCE(SUM(amount), 0) FROM transactions t WHERE t.user_id = u.id AND t.type = 'income') as total_income,
+      (SELECT COALESCE(SUM(amount), 0) FROM transactions t WHERE t.user_id = u.id AND t.type = 'expense') as total_expense,
+      (SELECT COUNT(*) FROM budgets b WHERE b.user_id = u.id) as budget_count,
+      (SELECT COUNT(*) FROM debts d WHERE d.user_id = u.id) as debt_count
+    FROM users u
+    ORDER BY u.created_at DESC, u.id DESC
+  `);
+
+  return res.rows.map((row) => ({
+    id: row.id,
+    name: row.name,
+    email: row.email,
+    avatar: row.avatar,
+    tier: row.tier as "regular" | "pro",
+    role: row.role as "user" | "admin",
+    created_at: row.created_at ? new Date(row.created_at).toISOString().split("T")[0] : "-",
+    transactionCount: parseInt(row.transaction_count, 10),
+    totalIncome: Number(row.total_income),
+    totalExpense: Number(row.total_expense),
+    budgetCount: parseInt(row.budget_count, 10),
+    debtCount: parseInt(row.debt_count, 10),
+  }));
+}
+
+export async function adminUpdateUserTier(targetUserId: string, tier: "regular" | "pro"): Promise<void> {
+  await requireAdmin();
+  await query("UPDATE users SET tier = $1 WHERE id = $2", [tier, targetUserId]);
+  revalidatePath("/");
+}
+
+export async function adminUpdateUserRole(targetUserId: string, role: "user" | "admin"): Promise<void> {
+  const currentUserId = await requireUserId();
+  if (currentUserId === targetUserId) {
+    throw new Error("Bạn không thể tự thay đổi vai trò của chính mình.");
+  }
+  await requireAdmin();
+  await query("UPDATE users SET role = $1 WHERE id = $2", [role, targetUserId]);
+  revalidatePath("/");
+}
+
+export async function adminDeleteUser(targetUserId: string): Promise<void> {
+  const currentUserId = await requireUserId();
+  if (currentUserId === targetUserId) {
+    throw new Error("Bạn không thể tự xóa tài khoản của chính mình.");
+  }
+  await requireAdmin();
+  await query("DELETE FROM users WHERE id = $1", [targetUserId]);
+  revalidatePath("/");
 }

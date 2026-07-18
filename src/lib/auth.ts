@@ -96,7 +96,7 @@ export async function getSessionUser(): Promise<User | null> {
     return null;
   }
 
-  const res = await query("SELECT name, email, avatar FROM users WHERE id = $1", [session.userId]);
+  const res = await query("SELECT id, name, email, avatar, tier, role FROM users WHERE id = $1", [session.userId]);
   return res.rows[0] || null;
 }
 
@@ -112,7 +112,7 @@ export async function getSessionUserId(): Promise<string | null> {
 
 export async function authenticateUser(email: string, password: string): Promise<(User & { id: string }) | null> {
   const res = await query(
-    "SELECT id, name, email, avatar, password_hash FROM users WHERE lower(email) = lower($1)",
+    "SELECT id, name, email, avatar, password_hash, tier, role FROM users WHERE lower(email) = lower($1)",
     [email]
   );
 
@@ -126,6 +126,8 @@ export async function authenticateUser(email: string, password: string): Promise
     name: user.name,
     email: user.email,
     avatar: user.avatar,
+    tier: user.tier as "regular" | "pro",
+    role: user.role as "user" | "admin",
   };
 }
 

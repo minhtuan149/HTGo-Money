@@ -165,3 +165,23 @@ export const DEBT_STATUS = {
     bgClass: "bg-gray-100 text-gray-600 border-gray-200",
   },
 };
+
+export const COMMON_PARTNERS = [
+  "Vietcombank",
+  "Techcombank",
+  "BIDV",
+  "VietinBank",
+  "MB Bank",
+  "Agribank",
+  "ACB",
+  "VPBank",
+  "Sacombank",
+  "TPBank",
+  "VIB",
+  "SHB",
+  "FE Credit",
+  "Home Credit",
+  "HD Saison",
+  "Bạn bè / Người thân",
+  "Đối tác kinh doanh"
+];

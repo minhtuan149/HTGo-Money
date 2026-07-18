@@ -5,11 +5,15 @@ import { Plus, User, ArrowUpRight, ArrowDownRight, Calendar, Landmark, Trash2 } 
 import { Button } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
+import { MoneyInput } from "@/components/ui/money-input";
 import { TextDropdown } from "@/components/ui/text-dropdown";
+import { Select } from "@/components/ui/select";
+import { COMMON_PARTNERS } from "@/lib/constants";
 import ProgressBar from "@/components/shared/ProgressBar";
 import StatusBadge from "@/components/shared/StatusBadge";
 import Modal from "@/components/shared/Modal";
 import ConfirmDialog from "@/components/shared/ConfirmDialog";
+import PremiumUpgradeModal from "@/components/shared/PremiumUpgradeModal";
 import { createDebt, updateDebt, deleteDebt } from "@/app/actions";
 import { Debt } from "@/types";
 import { formatCurrency, formatDate } from "@/lib/utils";
@@ -34,22 +38,29 @@ const debtStatusOptions = [
 ];
 
 export default function DebtsPage() {
-  const { debts, setDebts } = useTab();
+  const { debts, setDebts, user } = useTab();
   const [activeTab, setActiveTab] = useState<"receivable" | "payable">("receivable");
   const [isAddOpen, setIsAddOpen] = useState(false);
+  const [isPremiumOpen, setIsPremiumOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [editDebt, setEditDebt] = useState<Debt | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Debt | null>(null);
 
+  const activeDebtsCount = debts.filter((d) => d.status !== "completed").length;
+
   useEffect(() => {
     const handleOpen = (event: Event) => {
       if (event instanceof CustomEvent && event.detail?.tab === "debts") {
-        setIsAddOpen(true);
+        if (user.tier === "regular" && activeDebtsCount >= 3) {
+          setIsPremiumOpen(true);
+        } else {
+          setIsAddOpen(true);
+        }
       }
     };
     window.addEventListener("open-mobile-add", handleOpen);
     return () => window.removeEventListener("open-mobile-add", handleOpen);
-  }, []);
+  }, [user.tier, activeDebtsCount]);
   
   // Form state
   const [newDebt, setNewDebt] = useState({
@@ -60,15 +71,62 @@ export default function DebtsPage() {
     dueDate: new Date().toISOString().split("T")[0],
     type: "receivable" as "receivable" | "payable",
   });
+  const [newPartnerSelect, setNewPartnerSelect] = useState("");
+  const [editPartnerSelect, setEditPartnerSelect] = useState("");
+
+  const handlePartnerSelectChange = (val: string) => {
+    setNewPartnerSelect(val);
+    if (val === "other") {
+      setNewDebt(prev => ({ ...prev, entity: "" }));
+    } else {
+      setNewDebt(prev => ({ ...prev, entity: val }));
+    }
+  };
+
+  const handleEditPartnerSelectChange = (val: string) => {
+    setEditPartnerSelect(val);
+    if (val === "other") {
+      setEditDebt(prev => prev ? { ...prev, entity: "" } : null);
+    } else {
+      setEditDebt(prev => prev ? { ...prev, entity: val } : null);
+    }
+  };
 
   const openEditDebt = (debt: Debt) => {
     setEditDebt({ ...debt });
+    const isCommon = COMMON_PARTNERS.includes(debt.entity);
+    setEditPartnerSelect(isCommon ? debt.entity : "other");
     setIsEditOpen(true);
+  };
+
+  const closeAddModal = () => {
+    setIsAddOpen(false);
+    setNewPartnerSelect("");
+    setNewDebt({
+      name: "",
+      entity: "",
+      totalAmount: "",
+      paidAmount: "0",
+      dueDate: new Date().toISOString().split("T")[0],
+      type: activeTab,
+    });
+  };
+
+  const closeEditModal = () => {
+    setIsEditOpen(false);
+    setEditDebt(null);
+    setEditPartnerSelect("");
   };
 
   const handleAddDebt = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newDebt.name || !newDebt.entity || !newDebt.totalAmount) return;
+
+    if (user.tier === "regular" && activeDebtsCount >= 3) {
+      setIsAddOpen(false);
+      setIsPremiumOpen(true);
+      return;
+    }
 
     const debtData = {
       name: newDebt.name,
@@ -81,6 +139,7 @@ export default function DebtsPage() {
     };
 
     setIsAddOpen(false);
+    setNewPartnerSelect("");
     
     setNewDebt({
       name: "",
@@ -160,8 +219,12 @@ export default function DebtsPage() {
         </div>
         <Button
           onClick={() => {
-            setNewDebt((prev) => ({ ...prev, type: activeTab }));
-            setIsAddOpen(true);
+            if (user.tier === "regular" && activeDebtsCount >= 3) {
+              setIsPremiumOpen(true);
+            } else {
+              setNewDebt((prev) => ({ ...prev, type: activeTab }));
+              setIsAddOpen(true);
+            }
           }}
           className="hidden md:flex items-center gap-1.5 h-10 px-4 rounded-xl font-bold text-xs"
         >
@@ -340,7 +403,7 @@ export default function DebtsPage() {
         )}
       </div>
       {/* Add Debt Modal */}
-      <Modal isOpen={isAddOpen} onClose={() => setIsAddOpen(false)} title="Thêm hồ sơ đối tác mới">
+      <Modal isOpen={isAddOpen} onClose={closeAddModal} title="Thêm hồ sơ đối tác mới">
         <form onSubmit={handleAddDebt} className="space-y-4 pt-1">
           <div className="space-y-1.5">
             <label className="text-xs font-semibold text-secondary-text">Tên khoản nợ</label>
@@ -354,19 +417,33 @@ export default function DebtsPage() {
           </div>
           <div className="space-y-1.5">
             <label className="text-xs font-semibold text-secondary-text">Đối tác / Tổ chức liên quan</label>
-            <Input 
-              type="text" 
-              placeholder="Ví dụ: Vietcombank, Nam Nguyễn..." 
-              value={newDebt.entity}
-              onChange={(e) => setNewDebt({ ...newDebt, entity: e.target.value })}
-              required 
-            />
+            <Select
+              value={newPartnerSelect}
+              onChange={(e) => handlePartnerSelectChange(e.target.value)}
+              required
+            >
+              <option value="" disabled hidden>Chọn đối tác...</option>
+              {COMMON_PARTNERS.map((partner) => (
+                <option key={partner} value={partner}>
+                  {partner}
+                </option>
+              ))}
+              <option value="other">Khác (Tự nhập)</option>
+            </Select>
+            {newPartnerSelect === "other" && (
+              <Input 
+                type="text" 
+                placeholder="Ví dụ: Vietcombank, Nam Nguyễn..." 
+                value={newDebt.entity}
+                onChange={(e) => setNewDebt({ ...newDebt, entity: e.target.value })}
+                required 
+              />
+            )}
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-secondary-text">Tổng tiền nợ (đ)</label>
-              <Input 
-                type="number" 
+              <MoneyInput 
                 placeholder="Nhập số tiền..." 
                 value={newDebt.totalAmount}
                 onChange={(e) => setNewDebt({ ...newDebt, totalAmount: e.target.value })}
@@ -375,8 +452,7 @@ export default function DebtsPage() {
             </div>
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-secondary-text">Đã thanh toán (đ)</label>
-              <Input 
-                type="number" 
+              <MoneyInput 
                 placeholder="Ví dụ: 0, 1.000.000..." 
                 value={newDebt.paidAmount}
                 onChange={(e) => setNewDebt({ ...newDebt, paidAmount: e.target.value })}
@@ -402,7 +478,7 @@ export default function DebtsPage() {
             </div>
           </div>
           <div className="flex gap-3 pt-3">
-            <Button type="button" variant="outline" onClick={() => setIsAddOpen(false)} className="flex-1 rounded-xl font-semibold h-11 text-xs">
+            <Button type="button" variant="outline" onClick={closeAddModal} className="flex-1 rounded-xl font-semibold h-11 text-xs">
               Hủy
             </Button>
             <Button type="submit" className="flex-1 rounded-xl font-semibold h-11 text-xs">
@@ -415,10 +491,7 @@ export default function DebtsPage() {
       {/* Edit Debt Modal */}
       <Modal
         isOpen={isEditOpen && !!editDebt}
-        onClose={() => {
-          setIsEditOpen(false);
-          setEditDebt(null);
-        }}
+        onClose={closeEditModal}
         title="Chỉnh sửa hồ sơ nợ"
       >
         {editDebt && (
@@ -434,18 +507,33 @@ export default function DebtsPage() {
             </div>
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-secondary-text">Đối tác / Tổ chức liên quan</label>
-              <Input
-                type="text"
-                value={editDebt.entity}
-                onChange={(e) => setEditDebt({ ...editDebt, entity: e.target.value })}
+              <Select
+                value={editPartnerSelect}
+                onChange={(e) => handleEditPartnerSelectChange(e.target.value)}
                 required
-              />
+              >
+                <option value="" disabled hidden>Chọn đối tác...</option>
+                {COMMON_PARTNERS.map((partner) => (
+                  <option key={partner} value={partner}>
+                    {partner}
+                  </option>
+                ))}
+                <option value="other">Khác (Tự nhập)</option>
+              </Select>
+              {editPartnerSelect === "other" && (
+                <Input
+                  type="text"
+                  placeholder="Nhập tên đối tác..."
+                  value={editDebt.entity}
+                  onChange={(e) => setEditDebt({ ...editDebt, entity: e.target.value })}
+                  required
+                />
+              )}
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-secondary-text">Tổng tiền nợ (đ)</label>
-                <Input
-                  type="number"
+                <MoneyInput
                   value={editDebt.totalAmount}
                   onChange={(e) => setEditDebt({ ...editDebt, totalAmount: Number(e.target.value) })}
                   required
@@ -453,8 +541,7 @@ export default function DebtsPage() {
               </div>
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-secondary-text">Đã thanh toán (đ)</label>
-                <Input
-                  type="number"
+                <MoneyInput
                   value={editDebt.paidAmount}
                   onChange={(e) => setEditDebt({ ...editDebt, paidAmount: Number(e.target.value) })}
                 />
@@ -499,10 +586,7 @@ export default function DebtsPage() {
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => {
-                  setIsEditOpen(false);
-                  setEditDebt(null);
-                }}
+                onClick={closeEditModal}
                 className="flex-1 rounded-xl font-semibold h-11 text-xs"
               >
                 Hủy
@@ -526,6 +610,10 @@ export default function DebtsPage() {
         variant="danger"
       />
 
+      <PremiumUpgradeModal
+        isOpen={isPremiumOpen}
+        onClose={() => setIsPremiumOpen(false)}
+      />
     </div>
   );
 }

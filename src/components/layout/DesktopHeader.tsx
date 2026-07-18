@@ -2,24 +2,17 @@
 
 import { Bell, Search, ChevronDown } from "lucide-react";
 import Image from "next/image";
-import { useState, useEffect } from "react";
-import { getUser } from "@/app/actions";
-import { User } from "@/types";
+import { useTab } from "@/components/providers/TabProvider";
 import { Button } from "@/components/ui/button";
 
 export default function DesktopHeader() {
-  const [user, setUser] = useState<User | null>(null);
-
-  useEffect(() => {
-    getUser()
-      .then(setUser)
-      .catch((err) => console.error("Error fetching user profile:", err));
-  }, []);
+  const { user } = useTab();
 
   const displayUser = user || {
-    name: "Minh Anh",
-    email: "minhanh@finanvie.vn",
-    avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=256&h=256&auto=format&fit=crop",
+    name: "HTGo User",
+    email: "user@htgo.money",
+    avatar: "/icons/icon-192x192.png",
+    tier: "regular",
   };
 
   return (
@@ -63,7 +56,9 @@ export default function DesktopHeader() {
             <h4 className="font-semibold text-sm text-main-text leading-tight group-hover:text-primary transition-colors">
               {displayUser.name}
             </h4>
-            <span className="text-[10px] text-secondary-text font-normal">{displayUser.email}</span>
+            <span className="text-[10px] font-semibold text-secondary-text">
+              {displayUser.tier === "pro" ? "Tài khoản PRO" : "Tài khoản thường"}
+            </span>
           </div>
           <ChevronDown className="w-4 h-4 text-secondary-text group-hover:text-main-text transition-colors" />
         </div>

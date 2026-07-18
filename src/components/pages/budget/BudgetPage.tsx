@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { Plus, AlertTriangle, CheckCircle, Flame, Calendar } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { MoneyInput } from "@/components/ui/money-input";
 import { TextDropdown } from "@/components/ui/text-dropdown";
 import ProgressBar from "@/components/shared/ProgressBar";
 import Modal from "@/components/shared/Modal";
@@ -11,6 +12,7 @@ import { createOrUpdateBudget } from "@/app/actions";
 import { formatCurrency } from "@/lib/utils";
 import { cn } from "@/lib/utils";
 import { useTab } from "@/components/providers/TabProvider";
+import PremiumUpgradeModal from "@/components/shared/PremiumUpgradeModal";
 
 const budgetCategoryOptions = [
   "Ăn uống",
@@ -22,8 +24,9 @@ const budgetCategoryOptions = [
 ];
 
 export default function BudgetPage() {
-  const { budgets, setBudgets } = useTab();
+  const { budgets, setBudgets, user } = useTab();
   const [isAddOpen, setIsAddOpen] = useState(false);
+  const [isPremiumOpen, setIsPremiumOpen] = useState(false);
 
   const now = new Date();
   const formatMonthStr = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
@@ -51,6 +54,9 @@ export default function BudgetPage() {
     limit: "",
   });
 
+  // Filter budgets by selected month
+  const activeBudgets = budgets.filter((b) => b.month === selectedMonth);
+
   const handleAddBudget = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newBudget.limit) return;
@@ -58,6 +64,16 @@ export default function BudgetPage() {
     const limitVal = Number(newBudget.limit);
     const catVal = newBudget.category;
     const monthVal = selectedMonth;
+
+    const existingIndex = budgets.findIndex(
+      (b) => b.category === catVal && b.month === monthVal
+    );
+
+    if (user.tier === "regular" && existingIndex === -1 && activeBudgets.length >= 3) {
+      setIsAddOpen(false);
+      setIsPremiumOpen(true);
+      return;
+    }
 
     setIsAddOpen(false);
     setNewBudget({ category: "Ăn uống", limit: "" });
@@ -81,9 +97,6 @@ export default function BudgetPage() {
       alert("Lỗi khi cấu hình hạn mức ngân sách");
     }
   };
-
-  // Filter budgets by selected month
-  const activeBudgets = budgets.filter((b) => b.month === selectedMonth);
 
   // Compute metrics
   const totalLimit = activeBudgets.reduce((sum, b) => sum + b.limit, 0);
@@ -244,8 +257,7 @@ export default function BudgetPage() {
           </div>
           <div className="space-y-1.5">
             <label className="text-xs font-semibold text-secondary-text">Hạn mức chi tiêu tháng này (đ)</label>
-            <Input 
-              type="number" 
+            <MoneyInput 
               placeholder="Ví dụ: 5.000.000..." 
               value={newBudget.limit}
               onChange={(e) => setNewBudget({ ...newBudget, limit: e.target.value })}
@@ -266,6 +278,10 @@ export default function BudgetPage() {
         </form>
       </Modal>
 
+      <PremiumUpgradeModal
+        isOpen={isPremiumOpen}
+        onClose={() => setIsPremiumOpen(false)}
+      />
     </div>
   );
 }

@@ -4,12 +4,14 @@ import { useState, useEffect } from "react";
 import { Plus, Search, Filter } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { MoneyInput } from "@/components/ui/money-input";
 import { DatePicker } from "@/components/ui/date-picker";
 import { TextDropdown } from "@/components/ui/text-dropdown";
 import FilterChips from "@/components/shared/FilterChips";
 import TransactionList from "@/components/shared/TransactionList";
 import Modal from "@/components/shared/Modal";
 import ConfirmDialog from "@/components/shared/ConfirmDialog";
+import PremiumUpgradeModal from "@/components/shared/PremiumUpgradeModal";
 
 import { createTransaction, deleteTransaction } from "@/app/actions";
 import { Transaction } from "@/types";
@@ -21,24 +23,33 @@ const transactionTypeOptions = [
 ];
 
 export default function TransactionsPage() {
-  const { transactions, setTransactions } = useTab();
+  const { transactions, setTransactions, user } = useTab();
   const [search, setSearch] = useState("");
   const [filterType, setFilterType] = useState("all");
   const [selectedCategory, setSelectedCategory] = useState("all");
   
   // Modals state
   const [isAddOpen, setIsAddOpen] = useState(false);
+  const [isPremiumOpen, setIsPremiumOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Transaction | null>(null);
+
+  const now = new Date();
+  const currentMonthStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+  const currentMonthCount = transactions.filter((tx) => tx.date.startsWith(currentMonthStr)).length;
 
   useEffect(() => {
     const handleOpen = (event: Event) => {
       if (event instanceof CustomEvent && event.detail?.tab === "transactions") {
-        setIsAddOpen(true);
+        if (user.tier === "regular" && currentMonthCount >= 30) {
+          setIsPremiumOpen(true);
+        } else {
+          setIsAddOpen(true);
+        }
       }
     };
     window.addEventListener("open-mobile-add", handleOpen);
     return () => window.removeEventListener("open-mobile-add", handleOpen);
-  }, []);
+  }, [user.tier, currentMonthCount]);
   
   // New transaction form state
   const [newTx, setNewTx] = useState({
@@ -72,6 +83,12 @@ export default function TransactionsPage() {
   const handleAddTransaction = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newTx.name || !newTx.amount) return;
+
+    if (user.tier === "regular" && currentMonthCount >= 30) {
+      setIsAddOpen(false);
+      setIsPremiumOpen(true);
+      return;
+    }
 
     const txData = {
       name: newTx.name,
@@ -127,7 +144,13 @@ export default function TransactionsPage() {
           <p className="text-xs text-secondary-text">Quản lý và tra cứu các khoản thu chi</p>
         </div>
         <Button 
-          onClick={() => setIsAddOpen(true)}
+          onClick={() => {
+            if (user.tier === "regular" && currentMonthCount >= 30) {
+              setIsPremiumOpen(true);
+            } else {
+              setIsAddOpen(true);
+            }
+          }}
           className="hidden md:flex items-center gap-1.5 h-10 px-4 rounded-xl font-bold text-xs"
         >
           <Plus className="w-4 h-4 stroke-[2.5]" />
@@ -197,8 +220,7 @@ export default function TransactionsPage() {
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-secondary-text">Số tiền (đ)</label>
-              <Input 
-                type="number" 
+              <MoneyInput 
                 placeholder="Nhập số tiền..." 
                 value={newTx.amount}
                 onChange={(e) => setNewTx({ ...newTx, amount: e.target.value })}
@@ -262,6 +284,11 @@ export default function TransactionsPage() {
         confirmText="Xóa bỏ"
         cancelText="Giữ lại"
         variant="danger"
+      />
+
+      <PremiumUpgradeModal
+        isOpen={isPremiumOpen}
+        onClose={() => setIsPremiumOpen(false)}
       />
     </div>
   );

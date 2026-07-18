@@ -25,7 +25,10 @@ export async function ensureDbInitialized() {
         name VARCHAR(255) NOT NULL,
         email VARCHAR(255) UNIQUE NOT NULL,
         avatar TEXT NOT NULL,
-        password_hash TEXT
+        password_hash TEXT,
+        tier VARCHAR(20) NOT NULL DEFAULT 'regular',
+        role VARCHAR(20) NOT NULL DEFAULT 'user',
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       );
     `);
 
@@ -38,7 +41,7 @@ export async function ensureDbInitialized() {
         date VARCHAR(10) NOT NULL,
         type VARCHAR(10) NOT NULL,
         note TEXT,
-        user_id VARCHAR(255) REFERENCES users(id) ON DELETE CASCADE
+        user_id VARCHAR(255) NOT NULL REFERENCES users(id) ON DELETE CASCADE
       );
     `);
 
@@ -48,7 +51,7 @@ export async function ensureDbInitialized() {
         category VARCHAR(255) NOT NULL,
         limit_amount DOUBLE PRECISION NOT NULL,
         month VARCHAR(7) NOT NULL,
-        user_id VARCHAR(255) REFERENCES users(id) ON DELETE CASCADE
+        user_id VARCHAR(255) NOT NULL REFERENCES users(id) ON DELETE CASCADE
       );
     `);
 
@@ -64,13 +67,25 @@ export async function ensureDbInitialized() {
         paid_amount DOUBLE PRECISION NOT NULL,
         due_date VARCHAR(10) NOT NULL,
         status VARCHAR(20) NOT NULL,
-        user_id VARCHAR(255) REFERENCES users(id) ON DELETE CASCADE
+        user_id VARCHAR(255) NOT NULL REFERENCES users(id) ON DELETE CASCADE
       );
     `);
 
     await client.query("ALTER TABLE debts ADD COLUMN IF NOT EXISTS debt_group VARCHAR(20) NOT NULL DEFAULT 'partner';");
     await client.query("ALTER TABLE debts ADD COLUMN IF NOT EXISTS contract_type VARCHAR(20);");
     await client.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS password_hash TEXT;");
+    await client.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS tier VARCHAR(20) NOT NULL DEFAULT 'regular';");
+    await client.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS role VARCHAR(20) NOT NULL DEFAULT 'user';");
+    await client.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP;");
+
+    // Ensure all existing user_id columns are NOT NULL
+    await client.query("UPDATE transactions SET user_id = 'user-1' WHERE user_id IS NULL;");
+    await client.query("UPDATE budgets SET user_id = 'user-1' WHERE user_id IS NULL;");
+    await client.query("UPDATE debts SET user_id = 'user-1' WHERE user_id IS NULL;");
+
+    await client.query("ALTER TABLE transactions ALTER COLUMN user_id SET NOT NULL;");
+    await client.query("ALTER TABLE budgets ALTER COLUMN user_id SET NOT NULL;");
+    await client.query("ALTER TABLE debts ALTER COLUMN user_id SET NOT NULL;");
 
     // 2. Ensure the single-user app has an owner record without inserting demo finance data.
     const userCheck = await client.query("SELECT COUNT(*) FROM users");
@@ -78,13 +93,14 @@ export async function ensureDbInitialized() {
 
     if (count === 0) {
       await client.query(
-        "INSERT INTO users (id, name, email, avatar, password_hash) VALUES ($1, $2, $3, $4, $5)",
+        "INSERT INTO users (id, name, email, avatar, password_hash, role) VALUES ($1, $2, $3, $4, $5, $6)",
         [
           "user-1",
           process.env.DEFAULT_USER_NAME || "HTGo User",
           process.env.DEFAULT_USER_EMAIL || "user@htgo.money",
           process.env.DEFAULT_USER_AVATAR || "/icons/icon-192x192.png",
           hashPassword(process.env.DEFAULT_USER_PASSWORD || "htgo123456"),
+          "admin",
         ]
       );
     }
@@ -92,6 +108,11 @@ export async function ensureDbInitialized() {
     await client.query(
       "UPDATE users SET password_hash = $1 WHERE id = $2 AND password_hash IS NULL",
       [hashPassword(process.env.DEFAULT_USER_PASSWORD || "htgo123456"), "user-1"]
+    );
+
+    // Make sure user-1 is upgraded to admin if currently user (for testing)
+    await client.query(
+      "UPDATE users SET role = 'admin' WHERE id = 'user-1' AND role = 'user'"
     );
 
     isInitialized = true;

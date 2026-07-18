@@ -11,7 +11,7 @@ interface MobileHeaderProps {
 }
 
 export default function MobileHeader({ title }: MobileHeaderProps) {
-  const { activeTab } = useTab();
+  const { activeTab, user } = useTab();
   const canOpenMobileAdd = ["dashboard", "transactions", "budget", "debts", "debt-contracts"].includes(activeTab);
 
   const handleOpenMobileAdd = () => {
@@ -35,6 +35,18 @@ export default function MobileHeader({ title }: MobileHeaderProps) {
       </div>
 
       <div className="flex items-center gap-3">
+        {/* Account Level Badge */}
+        {user && (
+          <span className={cn(
+            "inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wider leading-none shadow-sm border",
+            user.tier === "pro"
+              ? "bg-gradient-to-r from-amber-500 to-yellow-500 text-white border-amber-300"
+              : "bg-gray-100 text-secondary-text border-gray-200"
+          )}>
+            {user.tier === "pro" ? "PRO" : "Thường"}
+          </span>
+        )}
+
         {/* Notifications */}
         <Button variant="ghost" size="icon" className="relative text-secondary-text hover:text-main-text h-9 w-9 rounded-lg bg-background">
           <Bell className="w-4.5 h-4.5" />

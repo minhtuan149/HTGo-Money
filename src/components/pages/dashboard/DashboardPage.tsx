@@ -21,6 +21,7 @@ import CategoryDonutChart from "@/components/charts/CategoryDonutChart";
 import Modal from "@/components/shared/Modal";
 import { DatePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
+import { MoneyInput } from "@/components/ui/money-input";
 import { formatCurrency } from "@/lib/utils";
 import { createTransaction } from "@/app/actions";
 import { Transaction, Budget, FinancialSummary, User } from "@/types";
@@ -303,7 +304,7 @@ export default function DashboardPage({ initialData }: DashboardPageProps) {
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-secondary-text">Số tiền (đ)</label>
-              <Input type="number" name="amount" placeholder="Nhập số tiền..." required />
+              <MoneyInput name="amount" placeholder="Nhập số tiền..." required />
             </div>
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-secondary-text">Loại giao dịch</label>

@@ -113,7 +113,7 @@ const TextDropdown = React.forwardRef<HTMLButtonElement, TextDropdownProps>(
           <div
             role="menu"
             className={cn(
-              "absolute right-0 z-30 mt-2 max-h-[10.5rem] min-w-full overflow-y-auto rounded-lg border border-border-custom bg-white py-1 shadow-lg outline-none overscroll-contain",
+              "absolute right-0 z-30 mt-2 max-h-[6.5rem] min-w-full overflow-y-auto rounded-lg border border-border-custom bg-white py-1 shadow-lg outline-none overscroll-contain",
               menuClassName
             )}
           >
@@ -127,7 +127,7 @@ const TextDropdown = React.forwardRef<HTMLButtonElement, TextDropdownProps>(
                   role="menuitem"
                   onClick={() => handleSelect(option.value)}
                   className={cn(
-                    "block w-full px-3 py-2 text-left text-xs font-semibold outline-none transition-colors hover:bg-[#F4FBF6] active:bg-primary-light focus:bg-[#F4FBF6] focus:text-main-text",
+                    "flex h-8 items-center w-full px-3 text-left text-xs font-semibold outline-none transition-colors hover:bg-[#F4FBF6] active:bg-primary-light focus:bg-[#F4FBF6] focus:text-main-text",
                     isSelected ? "bg-primary-light text-main-text" : "text-secondary-text",
                     optionClassName
                   )}
