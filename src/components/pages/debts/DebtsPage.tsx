@@ -38,7 +38,7 @@ const debtStatusOptions = [
 ];
 
 export default function DebtsPage() {
-  const { debts, setDebts, user } = useTab();
+  const { debts, setDebts, user, partners, setActiveTab: setAppTab } = useTab();
   const [activeTab, setActiveTab] = useState<"receivable" | "payable">("receivable");
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isPremiumOpen, setIsPremiumOpen] = useState(false);
@@ -68,46 +68,22 @@ export default function DebtsPage() {
     entity: "",
     totalAmount: "",
     paidAmount: "0",
-    dueDate: new Date().toISOString().split("T")[0],
+    dueDate: "",
     type: "receivable" as "receivable" | "payable",
   });
-  const [newPartnerSelect, setNewPartnerSelect] = useState("");
-  const [editPartnerSelect, setEditPartnerSelect] = useState("");
-
-  const handlePartnerSelectChange = (val: string) => {
-    setNewPartnerSelect(val);
-    if (val === "other") {
-      setNewDebt(prev => ({ ...prev, entity: "" }));
-    } else {
-      setNewDebt(prev => ({ ...prev, entity: val }));
-    }
-  };
-
-  const handleEditPartnerSelectChange = (val: string) => {
-    setEditPartnerSelect(val);
-    if (val === "other") {
-      setEditDebt(prev => prev ? { ...prev, entity: "" } : null);
-    } else {
-      setEditDebt(prev => prev ? { ...prev, entity: val } : null);
-    }
-  };
-
   const openEditDebt = (debt: Debt) => {
     setEditDebt({ ...debt });
-    const isCommon = COMMON_PARTNERS.includes(debt.entity);
-    setEditPartnerSelect(isCommon ? debt.entity : "other");
     setIsEditOpen(true);
   };
 
   const closeAddModal = () => {
     setIsAddOpen(false);
-    setNewPartnerSelect("");
     setNewDebt({
       name: "",
       entity: "",
       totalAmount: "",
       paidAmount: "0",
-      dueDate: new Date().toISOString().split("T")[0],
+      dueDate: "",
       type: activeTab,
     });
   };
@@ -115,7 +91,6 @@ export default function DebtsPage() {
   const closeEditModal = () => {
     setIsEditOpen(false);
     setEditDebt(null);
-    setEditPartnerSelect("");
   };
 
   const handleAddDebt = async (e: React.FormEvent) => {
@@ -139,20 +114,19 @@ export default function DebtsPage() {
     };
 
     setIsAddOpen(false);
-    setNewPartnerSelect("");
     
     setNewDebt({
       name: "",
       entity: "",
       totalAmount: "",
       paidAmount: "0",
-      dueDate: new Date().toISOString().split("T")[0],
+      dueDate: "",
       type: activeTab,
     });
 
     try {
       const created = await createDebt(debtData);
-      setDebts([created, ...debts]);
+      setDebts((prev) => [created, ...prev]);
     } catch (err) {
       console.error("Failed to create debt:", err);
       alert("Lỗi khi thêm khoản nợ vào cơ sở dữ liệu");
@@ -176,7 +150,7 @@ export default function DebtsPage() {
         status: editDebt.status,
       });
 
-      setDebts(debts.map((debt) => (debt.id === updated.id ? updated : debt)));
+      setDebts((prev) => prev.map((debt) => (debt.id === updated.id ? updated : debt)));
       setActiveTab(updated.type);
       setIsEditOpen(false);
       setEditDebt(null);
@@ -191,7 +165,7 @@ export default function DebtsPage() {
 
     try {
       await deleteDebt(deleteTarget.id);
-      setDebts(debts.filter((debt) => debt.id !== deleteTarget.id));
+      setDebts((prev) => prev.filter((debt) => debt.id !== deleteTarget.id));
       setIsEditOpen(false);
       setEditDebt(null);
       setDeleteTarget(null);
@@ -416,29 +390,31 @@ export default function DebtsPage() {
             />
           </div>
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-secondary-text">Đối tác / Tổ chức liên quan</label>
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-semibold text-secondary-text">Đối tác / Tổ chức liên quan</label>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsAddOpen(false);
+                  setAppTab("partners");
+                }}
+                className="text-[11px] font-semibold text-primary hover:underline cursor-pointer"
+              >
+                + Quản lý danh sách đối tác
+              </button>
+            </div>
             <Select
-              value={newPartnerSelect}
-              onChange={(e) => handlePartnerSelectChange(e.target.value)}
+              value={newDebt.entity}
+              onChange={(e) => setNewDebt({ ...newDebt, entity: e.target.value })}
               required
             >
               <option value="" disabled hidden>Chọn đối tác...</option>
-              {COMMON_PARTNERS.map((partner) => (
+              {(partners.length > 0 ? partners.map((p) => p.name) : COMMON_PARTNERS).map((partner) => (
                 <option key={partner} value={partner}>
                   {partner}
                 </option>
               ))}
-              <option value="other">Khác (Tự nhập)</option>
             </Select>
-            {newPartnerSelect === "other" && (
-              <Input 
-                type="text" 
-                placeholder="Ví dụ: Vietcombank, Nam Nguyễn..." 
-                value={newDebt.entity}
-                onChange={(e) => setNewDebt({ ...newDebt, entity: e.target.value })}
-                required 
-              />
-            )}
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1.5">
@@ -465,7 +441,6 @@ export default function DebtsPage() {
               <DatePicker
                 value={newDebt.dueDate}
                 onChange={(dueDate) => setNewDebt({ ...newDebt, dueDate })}
-                required 
               />
             </div>
             <div className="space-y-1.5">
@@ -506,29 +481,34 @@ export default function DebtsPage() {
               />
             </div>
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-secondary-text">Đối tác / Tổ chức liên quan</label>
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-semibold text-secondary-text">Đối tác / Tổ chức liên quan</label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsEditOpen(false);
+                    setAppTab("partners");
+                  }}
+                  className="text-[11px] font-semibold text-primary hover:underline cursor-pointer"
+                >
+                  + Quản lý danh sách đối tác
+                </button>
+              </div>
               <Select
-                value={editPartnerSelect}
-                onChange={(e) => handleEditPartnerSelectChange(e.target.value)}
+                value={editDebt.entity}
+                onChange={(e) => setEditDebt({ ...editDebt, entity: e.target.value })}
                 required
               >
                 <option value="" disabled hidden>Chọn đối tác...</option>
-                {COMMON_PARTNERS.map((partner) => (
+                {editDebt.entity && !(partners.length > 0 ? partners.map(p => p.name) : COMMON_PARTNERS).includes(editDebt.entity) && (
+                  <option value={editDebt.entity}>{editDebt.entity}</option>
+                )}
+                {(partners.length > 0 ? partners.map(p => p.name) : COMMON_PARTNERS).map((partner) => (
                   <option key={partner} value={partner}>
                     {partner}
                   </option>
                 ))}
-                <option value="other">Khác (Tự nhập)</option>
               </Select>
-              {editPartnerSelect === "other" && (
-                <Input
-                  type="text"
-                  placeholder="Nhập tên đối tác..."
-                  value={editDebt.entity}
-                  onChange={(e) => setEditDebt({ ...editDebt, entity: e.target.value })}
-                  required
-                />
-              )}
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5">
@@ -553,7 +533,6 @@ export default function DebtsPage() {
                 <DatePicker
                   value={editDebt.dueDate}
                   onChange={(dueDate) => setEditDebt({ ...editDebt, dueDate })}
-                  required
                 />
               </div>
               <div className="space-y-1.5">
@@ -578,7 +557,7 @@ export default function DebtsPage() {
                 type="button"
                 variant="destructive"
                 onClick={() => setDeleteTarget(editDebt)}
-                className="sm:mr-auto rounded-xl font-semibold h-11 text-xs flex items-center justify-center gap-1.5"
+                className="w-full sm:w-auto sm:mr-auto rounded-xl font-semibold h-11 text-xs flex items-center justify-center gap-1.5"
               >
                 <Trash2 className="w-4 h-4" />
                 Xóa hồ sơ
@@ -587,11 +566,14 @@ export default function DebtsPage() {
                 type="button"
                 variant="outline"
                 onClick={closeEditModal}
-                className="flex-1 rounded-xl font-semibold h-11 text-xs"
+                className="w-full sm:w-auto sm:flex-1 rounded-xl font-semibold h-11 text-xs"
               >
                 Hủy
               </Button>
-              <Button type="submit" className="flex-1 rounded-xl font-semibold h-11 text-xs">
+              <Button
+                type="submit"
+                className="w-full sm:w-auto sm:flex-1 rounded-xl font-semibold h-11 text-xs"
+              >
                 Lưu thay đổi
               </Button>
             </div>

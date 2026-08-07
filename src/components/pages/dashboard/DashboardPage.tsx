@@ -61,7 +61,7 @@ interface DashboardPageProps {
 }
 
 export default function DashboardPage({ initialData }: DashboardPageProps) {
-  const { transactions, setTransactions, setActiveTab } = useTab();
+  const { setTransactions, setActiveTab } = useTab();
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [currentTipIndex, setCurrentTipIndex] = useState(0);
   const [selectedTrendPeriod, setSelectedTrendPeriod] = useState(trendPeriodOptions[0]);
@@ -134,7 +134,7 @@ export default function DashboardPage({ initialData }: DashboardPageProps) {
         note: note || undefined
       });
       // Update global state directly
-      setTransactions([created, ...transactions]);
+      setTransactions((prev) => [created, ...prev]);
     } catch (err) {
       console.error("Failed to add transaction:", err);
       alert("Lỗi khi thêm giao dịch");

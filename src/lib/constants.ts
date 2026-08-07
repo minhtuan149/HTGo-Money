@@ -7,8 +7,10 @@ import {
   Settings,
   Wallet,
   Handshake,
-  CreditCard
+  CreditCard,
+  Users
 } from "lucide-react";
+
 
 export const NAV_ITEMS = [
   {
@@ -51,8 +53,14 @@ export const NAV_ITEMS = [
         href: "/hop-dong-no",
         icon: CreditCard,
       },
+      {
+        label: "Danh sách đối tác",
+        href: "/doi-tac",
+        icon: Users,
+      },
     ],
   },
+
   {
     label: "Cài đặt",
     href: "/cai-dat",

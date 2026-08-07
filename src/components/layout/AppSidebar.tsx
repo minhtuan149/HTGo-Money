@@ -20,6 +20,7 @@ function getTabFromHref(href: string): string {
   if (href === "/ngan-sach") return "budget";
   if (href === "/ho-so-no") return "debts";
   if (href === "/hop-dong-no") return "debt-contracts";
+  if (href === "/doi-tac") return "partners";
   if (href === "/bao-cao") return "reports";
   if (href === "/cai-dat") return "settings";
   return "";

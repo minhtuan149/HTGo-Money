@@ -58,3 +58,15 @@ export interface User {
   role: 'user' | 'admin';
   created_at?: string;
 }
+
+export interface Partner {
+  id: string;
+  name: string;
+  type: 'Ngân hàng' | 'Cá nhân' | 'Doanh nghiệp' | 'Khác';
+  phone?: string;
+  email?: string;
+  address?: string;
+  note?: string;
+  createdAt?: string;
+}
+

@@ -1,7 +1,8 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect } from "react";
-import { User, Transaction, Budget, Debt } from "@/types";
+import React, { createContext, useContext, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { User, Transaction, Budget, Debt, Partner } from "@/types";
 
 interface TabContextType {
   activeTab: string;
@@ -14,9 +15,33 @@ interface TabContextType {
   setBudgets: React.Dispatch<React.SetStateAction<Budget[]>>;
   debts: Debt[];
   setDebts: React.Dispatch<React.SetStateAction<Debt[]>>;
+  partners: Partner[];
+  setPartners: React.Dispatch<React.SetStateAction<Partner[]>>;
 }
 
 const TabContext = createContext<TabContextType | undefined>(undefined);
+
+function getTabFromPath(path: string) {
+  if (path === "/giao-dich") return "transactions";
+  if (path === "/ngan-sach") return "budget";
+  if (path === "/ho-so-no") return "debts";
+  if (path === "/hop-dong-no") return "debt-contracts";
+  if (path === "/doi-tac") return "partners";
+  if (path === "/bao-cao") return "reports";
+  if (path === "/cai-dat") return "settings";
+  return "dashboard";
+}
+
+function getPathFromTab(tab: string) {
+  if (tab === "transactions") return "/giao-dich";
+  if (tab === "budget") return "/ngan-sach";
+  if (tab === "debts") return "/ho-so-no";
+  if (tab === "debt-contracts") return "/hop-dong-no";
+  if (tab === "partners") return "/doi-tac";
+  if (tab === "reports") return "/bao-cao";
+  if (tab === "settings") return "/cai-dat";
+  return "/";
+}
 
 export function TabProvider({
   children,
@@ -24,59 +49,29 @@ export function TabProvider({
   initialTransactions,
   initialBudgets,
   initialDebts,
+  initialPartners = [],
 }: {
   children: React.ReactNode;
   initialUser: User;
   initialTransactions: Transaction[];
   initialBudgets: Budget[];
   initialDebts: Debt[];
+  initialPartners?: Partner[];
 }) {
-  const [activeTab, setActiveTab] = useState("dashboard");
+  const pathname = usePathname();
+  const router = useRouter();
+  const activeTab = getTabFromPath(pathname);
   const [user, setUser] = useState<User>(initialUser);
   const [transactions, setTransactions] = useState<Transaction[]>(initialTransactions);
   const [budgets, setBudgets] = useState<Budget[]>(initialBudgets);
   const [debts, setDebts] = useState<Debt[]>(initialDebts);
-
-  // Sync active tab with browser pathname on first mount and popstate events
-  useEffect(() => {
-    const handleLocationChange = () => {
-      const path = window.location.pathname;
-      if (path === "/giao-dich") {
-        setActiveTab("transactions");
-      } else if (path === "/ngan-sach") {
-        setActiveTab("budget");
-      } else if (path === "/ho-so-no") {
-        setActiveTab("debts");
-      } else if (path === "/hop-dong-no") {
-        setActiveTab("debt-contracts");
-      } else if (path === "/bao-cao") {
-        setActiveTab("reports");
-      } else if (path === "/cai-dat") {
-        setActiveTab("settings");
-      } else {
-        setActiveTab("dashboard");
-      }
-    };
-
-    handleLocationChange();
-    window.addEventListener("popstate", handleLocationChange);
-    return () => window.removeEventListener("popstate", handleLocationChange);
-  }, []);
+  const [partners, setPartners] = useState<Partner[]>(initialPartners);
 
   const changeTab = (tab: string) => {
-    setActiveTab(tab);
-    
-    // Update path mapping
-    let path = "/";
-    if (tab === "transactions") path = "/giao-dich";
-    else if (tab === "budget") path = "/ngan-sach";
-    else if (tab === "debts") path = "/ho-so-no";
-    else if (tab === "debt-contracts") path = "/hop-dong-no";
-    else if (tab === "reports") path = "/bao-cao";
-    else if (tab === "settings") path = "/cai-dat";
+    const path = getPathFromTab(tab);
 
-    if (window.location.pathname !== path) {
-      window.history.pushState(null, "", path);
+    if (pathname !== path) {
+      router.push(path);
     }
   };
 
@@ -93,6 +88,8 @@ export function TabProvider({
         setBudgets,
         debts,
         setDebts,
+        partners,
+        setPartners,
       }}
     >
       {children}

@@ -13,7 +13,8 @@ import { cn } from "@/lib/utils";
 import { Shield } from "lucide-react";
 
 import { TabProvider, useTab } from "@/components/providers/TabProvider";
-import { User, Transaction, Budget, Debt } from "@/types";
+import { User, Transaction, Budget, Debt, Partner } from "@/types";
+
 
 // Page imports
 import DashboardPage from "@/components/pages/dashboard/DashboardPage";
@@ -23,6 +24,8 @@ import DebtsPage from "@/components/pages/debts/DebtsPage";
 import DebtContractsPage from "@/components/pages/debts/DebtContractsPage";
 import ReportsPage from "@/components/pages/reports/ReportsPage";
 import SettingsPage from "@/components/pages/settings/SettingsPage";
+import PartnersPage from "@/components/pages/debts/PartnersPage";
+
 
 interface MainLayoutProps {
   children: React.ReactNode;
@@ -30,6 +33,7 @@ interface MainLayoutProps {
   initialTransactions: Transaction[];
   initialBudgets: Budget[];
   initialDebts: Debt[];
+  initialPartners?: Partner[];
 }
 
 function getTabFromHref(href: string): string {
@@ -38,6 +42,7 @@ function getTabFromHref(href: string): string {
   if (href === "/ngan-sach") return "budget";
   if (href === "/ho-so-no") return "debts";
   if (href === "/hop-dong-no") return "debt-contracts";
+  if (href === "/doi-tac") return "partners";
   if (href === "/bao-cao") return "reports";
   if (href === "/cai-dat") return "settings";
   return "";
@@ -94,8 +99,9 @@ function MainLayoutContent({ children }: { children: React.ReactNode }) {
     const receivable = activeDebts.filter((d) => d.type === "receivable").reduce((sum, d) => sum + (d.totalAmount - d.paidAmount), 0);
     const payable = activeDebts.filter((d) => d.type === "payable").reduce((sum, d) => sum + (d.totalAmount - d.paidAmount), 0);
 
-    const prevReceivables = debts.filter((d) => d.type === "receivable" && d.dueDate.startsWith(prevMonthStr)).reduce((sum, d) => sum + (d.totalAmount - d.paidAmount), 0);
-    const prevPayables = debts.filter((d) => d.type === "payable" && d.dueDate.startsWith(prevMonthStr)).reduce((sum, d) => sum + (d.totalAmount - d.paidAmount), 0);
+    const prevReceivables = debts.filter((d) => d.type === "receivable" && d.dueDate?.startsWith(prevMonthStr)).reduce((sum, d) => sum + (d.totalAmount - d.paidAmount), 0);
+    const prevPayables = debts.filter((d) => d.type === "payable" && d.dueDate?.startsWith(prevMonthStr)).reduce((sum, d) => sum + (d.totalAmount - d.paidAmount), 0);
+
 
     const incomeChange = prevIncome > 0 ? ((income - prevIncome) / prevIncome) * 100 : 0;
     const expenseChange = prevExpense > 0 ? ((expense - prevExpense) / prevExpense) * 100 : 0;
@@ -355,6 +361,10 @@ function MainLayoutContent({ children }: { children: React.ReactNode }) {
               <DebtContractsPage />
             </div>
 
+            <div className={activeTab === "partners" ? "block" : "hidden"}>
+              <PartnersPage />
+            </div>
+
             <div className={activeTab === "reports" ? "block" : "hidden"}>
               <ReportsPage initialReportData={getReportsDataAll()} />
             </div>
@@ -378,6 +388,7 @@ export default function MainLayout({
   initialTransactions,
   initialBudgets,
   initialDebts,
+  initialPartners,
 }: MainLayoutProps) {
   return (
     <TabProvider
@@ -385,6 +396,7 @@ export default function MainLayout({
       initialTransactions={initialTransactions}
       initialBudgets={initialBudgets}
       initialDebts={initialDebts}
+      initialPartners={initialPartners}
     >
       <MainLayoutContent>{children}</MainLayoutContent>
     </TabProvider>

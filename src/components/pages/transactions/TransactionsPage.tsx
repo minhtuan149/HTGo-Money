@@ -113,7 +113,7 @@ export default function TransactionsPage() {
 
     try {
       const created = await createTransaction(txData);
-      setTransactions([created, ...transactions]);
+      setTransactions((prev) => [created, ...prev]);
     } catch (err) {
       console.error("Failed to create transaction:", err);
       alert("Lỗi khi thêm giao dịch vào cơ sở dữ liệu");
@@ -122,15 +122,17 @@ export default function TransactionsPage() {
 
   const handleDelete = async () => {
     if (!deleteTarget) return;
-    const targetId = deleteTarget.id;
+    const target = deleteTarget;
+    const targetId = target.id;
     
-    setTransactions(transactions.filter((tx) => tx.id !== targetId));
+    setTransactions((prev) => prev.filter((tx) => tx.id !== targetId));
     setDeleteTarget(null);
 
     try {
       await deleteTransaction(targetId);
     } catch (err) {
       console.error("Failed to delete transaction:", err);
+      setTransactions((prev) => [target, ...prev].sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id)));
       alert("Lỗi khi xóa giao dịch trong cơ sở dữ liệu");
     }
   };

@@ -3,7 +3,6 @@
 import { useState, useEffect } from "react";
 import { Plus, AlertTriangle, CheckCircle, Flame, Calendar } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
 import { TextDropdown } from "@/components/ui/text-dropdown";
 import ProgressBar from "@/components/shared/ProgressBar";
@@ -86,11 +85,11 @@ export default function BudgetPage() {
       );
 
       if (existingIndex > -1) {
-        const updated = [...budgets];
-        updated[existingIndex] = updatedBudget;
-        setBudgets(updated);
+        setBudgets((prev) => prev.map((budget) => (
+          budget.category === catVal && budget.month === monthVal ? updatedBudget : budget
+        )));
       } else {
-        setBudgets([...budgets, updatedBudget]);
+        setBudgets((prev) => [...prev, updatedBudget]);
       }
     } catch (err) {
       console.error("Failed to set budget:", err);

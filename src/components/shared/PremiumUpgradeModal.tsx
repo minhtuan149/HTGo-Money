@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Check, Sparkles, Crown } from "lucide-react";
+import { Sparkles, Crown } from "lucide-react";
 import Modal from "./Modal";
 import { Button } from "@/components/ui/button";
 import { useTab } from "@/components/providers/TabProvider";

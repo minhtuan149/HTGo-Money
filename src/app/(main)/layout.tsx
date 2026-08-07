@@ -1,5 +1,5 @@
 import MainLayout from "@/components/layout/MainLayout";
-import { getUser, getTransactions, getBudgets, getDebts } from "@/app/actions";
+import { getUser, getTransactions, getBudgets, getDebts, getPartners } from "@/app/actions";
 import { isAuthenticated } from "@/lib/auth";
 import { redirect } from "next/navigation";
 
@@ -14,11 +14,12 @@ export default async function MainPagesLayout({
     redirect("/dang-nhap");
   }
 
-  const [user, transactions, budgets, debts] = await Promise.all([
+  const [user, transactions, budgets, debts, partners] = await Promise.all([
     getUser(),
     getTransactions(),
     getBudgets(),
     getDebts(),
+    getPartners(),
   ]);
 
   return (
@@ -27,6 +28,7 @@ export default async function MainPagesLayout({
       initialTransactions={transactions}
       initialBudgets={budgets}
       initialDebts={debts}
+      initialPartners={partners}
     >
       {children}
     </MainLayout>

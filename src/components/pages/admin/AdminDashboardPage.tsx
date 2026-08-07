@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import Image from "next/image";
 import { 
   Shield, 
   Users, 
@@ -10,11 +11,8 @@ import {
   Trash2, 
   UserCheck, 
   Crown, 
-  Sparkles,
   Award,
-  ChevronRight,
   TrendingUp,
-  BarChart as BarIcon,
   Calendar,
   X
 } from "lucide-react";
@@ -35,8 +33,6 @@ import {
   ResponsiveContainer, 
   LineChart, 
   Line, 
-  BarChart, 
-  Bar, 
   AreaChart,
   Area,
   PieChart, 
@@ -45,8 +41,7 @@ import {
   XAxis, 
   YAxis, 
   CartesianGrid, 
-  Tooltip, 
-  Legend 
+  Tooltip
 } from "recharts";
 
 interface AdminDashboardPageProps {
@@ -66,6 +61,18 @@ const ROLE_OPTIONS = [
   { value: "user", label: "Người dùng" },
   { value: "admin", label: "Quản trị viên" },
 ];
+
+function getErrorMessage(error: unknown, fallback: string) {
+  return error instanceof Error ? error.message : fallback;
+}
+
+function isTierFilter(value: string): value is "all" | "regular" | "pro" {
+  return value === "all" || value === "regular" || value === "pro";
+}
+
+function isRoleFilter(value: string): value is "all" | "user" | "admin" {
+  return value === "all" || value === "user" || value === "admin";
+}
 
 export default function AdminDashboardPage({ 
   initialStats, 
@@ -133,8 +140,8 @@ export default function AdminDashboardPage({
             })
           };
         });
-      } catch (err: any) {
-        alert(err.message || "Lỗi khi cập nhật hạng tài khoản");
+      } catch (err: unknown) {
+        alert(getErrorMessage(err, "Lỗi khi cập nhật hạng tài khoản"));
       }
     });
   };
@@ -151,8 +158,8 @@ export default function AdminDashboardPage({
           ...prev,
           adminUsers: prev.adminUsers + (newRole === "admin" ? 1 : -1)
         }));
-      } catch (err: any) {
-        alert(err.message || "Lỗi khi cập nhật vai trò");
+      } catch (err: unknown) {
+        alert(getErrorMessage(err, "Lỗi khi cập nhật vai trò"));
       }
     });
   };
@@ -187,8 +194,8 @@ export default function AdminDashboardPage({
             };
           });
         }
-      } catch (err: any) {
-        alert(err.message || "Lỗi khi xóa người dùng");
+      } catch (err: unknown) {
+        alert(getErrorMessage(err, "Lỗi khi xóa người dùng"));
       }
     });
   };
@@ -229,9 +236,12 @@ export default function AdminDashboardPage({
               </span>
             </div>
             {user.avatar ? (
-              <img
+              <Image
                 src={user.avatar}
                 alt={user.name}
+                width={40}
+                height={40}
+                unoptimized
                 className="w-10 h-10 rounded-full border border-primary/20 object-cover shadow-sm bg-white"
               />
             ) : (
@@ -516,7 +526,9 @@ export default function AdminDashboardPage({
                   <TextDropdown
                     options={TIER_OPTIONS}
                     value={tierFilter}
-                    onChange={(val) => setTierFilter(val as any)}
+                    onChange={(val) => {
+                      if (isTierFilter(val)) setTierFilter(val);
+                    }}
                     wrapperClassName="flex-1"
                     className="text-xs font-semibold"
                   />
@@ -528,7 +540,9 @@ export default function AdminDashboardPage({
                   <TextDropdown
                     options={ROLE_OPTIONS}
                     value={roleFilter}
-                    onChange={(val) => setRoleFilter(val as any)}
+                    onChange={(val) => {
+                      if (isRoleFilter(val)) setRoleFilter(val);
+                    }}
                     wrapperClassName="flex-1"
                     className="text-xs font-semibold"
                   />
@@ -579,9 +593,12 @@ export default function AdminDashboardPage({
                             {/* Profile cell */}
                             <td className="px-6 py-4 whitespace-nowrap">
                               <div className="flex items-center gap-3">
-                                <img
+                                <Image
                                   src={u.avatar}
                                   alt={u.name}
+                                  width={36}
+                                  height={36}
+                                  unoptimized
                                   className="w-9 h-9 rounded-full border border-gray-100 object-cover shadow-sm bg-white"
                                 />
                                 <div>
@@ -737,9 +754,12 @@ export default function AdminDashboardPage({
                         {/* Header Details */}
                         <div className="flex items-start justify-between">
                           <div className="flex items-center gap-3">
-                            <img
+                            <Image
                               src={u.avatar}
                               alt={u.name}
+                              width={40}
+                              height={40}
+                              unoptimized
                               className="w-10 h-10 rounded-full border border-gray-100 object-cover shadow-sm bg-white"
                             />
                             <div>

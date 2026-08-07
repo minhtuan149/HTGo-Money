@@ -15,7 +15,13 @@ type SessionPayload = {
 };
 
 function getSessionSecret() {
-  return process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET || "htgo-money-local-session-secret";
+  const secret = process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET;
+
+  if (!secret && process.env.NODE_ENV === "production") {
+    throw new Error("AUTH_SECRET or NEXTAUTH_SECRET is required in production");
+  }
+
+  return secret || "htgo-money-local-session-secret";
 }
 
 function signPayload(payload: string) {
