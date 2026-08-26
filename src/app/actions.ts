@@ -4,7 +4,14 @@ import { randomUUID } from "crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { query, withTransaction } from "@/lib/db";
-import { authenticateUser, clearSession, createSession, getSessionUserId } from "@/lib/auth";
+import {
+  assertAuthConfigured,
+  authenticateUser,
+  clearSession,
+  createSession,
+  getSessionUserId,
+  isAuthConfigurationError,
+} from "@/lib/auth";
 import { hashPassword } from "@/lib/password";
 import { Transaction, Budget, Debt, FinancialSummary, User, Partner } from "@/types";
 
@@ -98,7 +105,10 @@ const debtBaseSchema = z.object({
   entity: nonEmptyString,
   type: z.enum(DEBT_TYPES),
   debtGroup: z.enum(DEBT_GROUPS).optional().default("partner"),
-  contractType: z.enum(CONTRACT_TYPES).optional(),
+  contractType: z
+    .enum(CONTRACT_TYPES)
+    .nullish()
+    .transform((value) => value ?? undefined),
   totalAmount: positiveAmount,
   paidAmount: nonNegativeAmount,
   dueDate: optionalDateValue,
@@ -149,6 +159,23 @@ export type LoginActionState = {
   user?: User;
 };
 
+const AUTH_CONFIGURATION_MESSAGE =
+  "Máy chủ chưa cấu hình AUTH_SECRET. Vui lòng thêm biến môi trường AUTH_SECRET và triển khai lại ứng dụng.";
+
+function getAuthConfigurationErrorState(): LoginActionState | null {
+  try {
+    assertAuthConfigured();
+    return null;
+  } catch (error) {
+    if (!isAuthConfigurationError(error)) {
+      throw error;
+    }
+
+    console.error("Authentication configuration error:", error);
+    return { ok: false, message: AUTH_CONFIGURATION_MESSAGE };
+  }
+}
+
 function isValidEmail(email: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
@@ -169,6 +196,9 @@ export async function loginUser(email: string, password: string, rememberMe: boo
   if (!normalizedEmail || !password) {
     return { ok: false, message: "Vui lòng nhập đầy đủ email và mật khẩu" };
   }
+
+  const configurationError = getAuthConfigurationErrorState();
+  if (configurationError) return configurationError;
 
   const user = await authenticateUser(normalizedEmail, password);
   if (!user) {
@@ -198,6 +228,9 @@ export async function registerUser(name: string, email: string, password: string
   if (password.length < 6) {
     return { ok: false, message: "Mật khẩu phải từ 6 ký tự" };
   }
+
+  const configurationError = getAuthConfigurationErrorState();
+  if (configurationError) return configurationError;
 
   const existing = await query("SELECT id FROM users WHERE lower(email) = lower($1)", [normalizedEmail]);
   if (existing.rows.length > 0) {
@@ -436,7 +469,7 @@ export async function getDebts(): Promise<Debt[]> {
     entity: row.entity,
     type: row.type as "receivable" | "payable",
     debtGroup: (row.debtGroup || "partner") as "partner" | "contract",
-    contractType: row.contractType as "unsecured" | "credit" | undefined,
+    contractType: (row.contractType ?? undefined) as "unsecured" | "credit" | undefined,
     totalAmount: Number(row.totalAmount),
     paidAmount: Number(row.paidAmount),
     dueDate: row.dueDate || "",
@@ -537,7 +570,7 @@ export async function updateDebt(id: string, debt: Omit<Debt, "id">): Promise<De
     entity: row.entity,
     type: row.type as "receivable" | "payable",
     debtGroup: (row.debtGroup || "partner") as "partner" | "contract",
-    contractType: row.contractType as "unsecured" | "credit" | undefined,
+    contractType: (row.contractType ?? undefined) as "unsecured" | "credit" | undefined,
     totalAmount: Number(row.totalAmount),
     paidAmount: Number(row.paidAmount),
     dueDate: row.dueDate || "",

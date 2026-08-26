@@ -11,6 +11,8 @@ function getGoogleErrorMessage(error?: string) {
 
   const messages: Record<string, string> = {
     missing_config: "Chưa cấu hình GOOGLE_CLIENT_ID hoặc GOOGLE_CLIENT_SECRET cho đăng nhập Google.",
+    missing_auth_secret:
+      "Máy chủ chưa cấu hình AUTH_SECRET.",
     invalid_state: "Phiên đăng nhập Google đã hết hạn. Vui lòng thử lại.",
     token_exchange_failed: "Không thể xác thực với Google. Vui lòng thử lại.",
     unverified_email: "Email Google của bạn chưa được xác minh.",

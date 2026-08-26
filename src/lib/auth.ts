@@ -7,6 +7,20 @@ import { User } from "@/types";
 const AUTH_COOKIE_NAME = "htgo_session";
 const ONE_DAY = 60 * 60 * 24;
 const THIRTY_DAYS = ONE_DAY * 30;
+const AUTH_CONFIGURATION_ERROR_CODE = "AUTH_SECRET_MISSING";
+
+export class AuthConfigurationError extends Error {
+  readonly code = AUTH_CONFIGURATION_ERROR_CODE;
+
+  constructor() {
+    super("AUTH_SECRET or NEXTAUTH_SECRET is required in production");
+    this.name = "AuthConfigurationError";
+  }
+}
+
+export function isAuthConfigurationError(error: unknown): error is AuthConfigurationError {
+  return error instanceof Error && (error as Error & { code?: unknown }).code === AUTH_CONFIGURATION_ERROR_CODE;
+}
 
 type SessionPayload = {
   userId: string;
@@ -18,10 +32,14 @@ function getSessionSecret() {
   const secret = process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET;
 
   if (!secret && process.env.NODE_ENV === "production") {
-    throw new Error("AUTH_SECRET or NEXTAUTH_SECRET is required in production");
+    throw new AuthConfigurationError();
   }
 
   return secret || "htgo-money-local-session-secret";
+}
+
+export function assertAuthConfigured() {
+  getSessionSecret();
 }
 
 function signPayload(payload: string) {

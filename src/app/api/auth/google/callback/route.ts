@@ -1,6 +1,10 @@
 import { randomUUID } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { createSessionCookie } from "@/lib/auth";
+import {
+  assertAuthConfigured,
+  createSessionCookie,
+  isAuthConfigurationError,
+} from "@/lib/auth";
 import { query } from "@/lib/db";
 
 const GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token";
@@ -78,6 +82,17 @@ export async function GET(request: NextRequest) {
 
   if (!code || !state || !storedState || state !== storedState) {
     return redirectToLogin(request, "invalid_state");
+  }
+
+  try {
+    assertAuthConfigured();
+  } catch (error) {
+    if (isAuthConfigurationError(error)) {
+      console.error("Authentication configuration error:", error);
+      return redirectToLogin(request, "missing_auth_secret");
+    }
+
+    throw error;
   }
 
   const accessToken = await exchangeCodeForToken(request, code);
